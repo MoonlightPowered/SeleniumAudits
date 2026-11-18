@@ -1,0 +1,6 @@
+name: Clog
+version: 1.0
+main: clog.LegacyClog
+commands:
+  clog:
+    description: combat audit harness

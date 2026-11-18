@@ -1,0 +1,7 @@
+name: Clog
+version: 1.0
+main: clog.ModernClog
+api-version: "1.21"
+commands:
+  clog:
+    description: combat audit harness

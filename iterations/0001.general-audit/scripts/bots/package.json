@@ -1,0 +1,9 @@
+{
+  "name": "selenium-combat-bots",
+  "private": true,
+  "type": "module",
+  "description": "Bot harness for docs/audit-plan-combat-areas.md section 4 (scenarios V1-V19)",
+  "dependencies": {
+    "mineflayer": "4.39.0"
+  }
+}
