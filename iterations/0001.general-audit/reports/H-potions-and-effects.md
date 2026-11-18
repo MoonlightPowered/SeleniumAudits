@@ -1,7 +1,7 @@
 # Audit report H: potions and status effects
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area H.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area H.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `ML` = `$P/MobEffectList.java`, `ME` = `$R/net/minecraft/world/effect`. Severity scale as in plan §1.
 
 ## 1. Summary

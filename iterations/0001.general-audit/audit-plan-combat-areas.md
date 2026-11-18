@@ -1,8 +1,8 @@
 # Audit plan: every gameplay area that affects 1.8 combat
 
 Date: 2026-11-16. Branch `audit/motion`. Minecraft patch stack: 17 feature patches
-(`selenium-server/minecraft-patches/features/0001` … `0017`) plus the per-file patches in
-`selenium-server/minecraft-patches/sources` and the data overrides in `selenium-server/minecraft-patches/resources`.
+(`work/selenium/selenium-server/minecraft-patches/features/0001` … `0017`) plus the per-file patches in
+`work/selenium/selenium-server/minecraft-patches/sources` and the data overrides in `work/selenium/selenium-server/minecraft-patches/resources`.
 
 Goal: a player on a 1.8 client (through ViaRewind/ViaBackwards/ViaVersion) must not be able to tell Selenium apart
 from PandaSpigot 1.8.8 combat-wise, from the *server's* side. Client-side behaviour, world generation, modern
@@ -23,9 +23,9 @@ and re-opens the parts of that audit that were left incomplete (section 3, area 
 
 | Side | Where | Notes |
 |------|-------|-------|
-| PandaSpigot 1.8.8 | `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server` (+ `org/spigotmc`, `org/github/paperspigot`, `com/hpfxd/pandaspigot/config`) | PandaSpigot = PaperSpigot 1.8.8 + `pandaspigot/patches/server`. Both config layers (`spigot.yml`, `paper.yml`, `pandaspigot.yml`) are part of the reference behaviour at their **default** values unless a 1.8 PvP fork is known to change them. |
-| Selenium | `selenium-server/src/minecraft/java` (git repo; tag `base` = Pufferfish/Paper 26.3 baseline, one commit per feature patch, `8cd89214 selenium File Patches` for the per-file patches) | `git -C selenium-server/src/minecraft/java diff base -- <file>` shows exactly what Selenium changed. Selenium's own classes live in `selenium-server/src/main/java/com/moonlightpowered/selenium` and the API in `selenium-api`. Data overrides in `minecraft-patches/resources/data`. |
-| Via layer | `via/ViaRewind`, `via/ViaBackwards`, `via/ViaVersion` | Read only to confirm which packets a 1.8 client can actually produce and to know what the client never sends. Never audited for parity (client side). |
+| PandaSpigot 1.8.8 | `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server` (+ `org/spigotmc`, `org/github/paperspigot`, `com/hpfxd/pandaspigot/config`) | PandaSpigot = PaperSpigot 1.8.8 + `references/pandaspigot/patches/server`. Both config layers (`spigot.yml`, `paper.yml`, `pandaspigot.yml`) are part of the reference behaviour at their **default** values unless a 1.8 PvP fork is known to change them. |
+| Selenium | `work/selenium/selenium-server/src/minecraft/java` (git repo; tag `base` = Pufferfish/Paper 26.3 baseline, one commit per feature patch, `8cd89214 selenium File Patches` for the per-file patches) | `git -C work/selenium/selenium-server/src/minecraft/java diff base -- <file>` shows exactly what Selenium changed. Selenium's own classes live in `work/selenium/selenium-server/src/main/java/com/moonlightpowered/selenium` and the API in `selenium-api`. Data overrides in `minecraft-patches/resources/data`. |
+| Via layer | `references/viarewind`, `references/viabackwards`, `references/viaversion` | Read only to confirm which packets a 1.8 client can actually produce and to know what the client never sends. Never audited for parity (client side). |
 
 **Procedure for every behaviour listed below.**
 
@@ -38,7 +38,7 @@ and re-opens the parts of that audit that were left incomplete (section 3, area 
    - **HIGH** – a 1.8 player notices in normal PvP (damage, knockback, hit acceptance, movement set-backs).
    - **MEDIUM** – noticeable in specific but common situations (potions, bows, rods, pearls, hunger).
    - **LOW** – measurable but rarely perceived.
-   - **INFO** – verified identical, or a documented intentional difference (link to `docs/UNIMPLEMENTED_FEATURES.md`
+   - **INFO** – verified identical, or a documented intentional difference (link to `work/selenium/docs/UNIMPLEMENTED_FEATURES.md`
      or to a TODO decision).
 5. Every non-INFO row gets a fix suggestion: profile value, config default, data override, or patch. Prefer, in that
    order: data components/datapack override → combat profile value (legacy default = 1.8, modern default = Paper) →
@@ -54,9 +54,9 @@ Random quantities (arrow damage, enchantment protection, trajectory noise) match
 distribution (N ≥ 200 samples, two-sample Kolmogorov–Smirnov p > 0.05, or identical histograms when the random
 source is discrete). Counters that must be zero (set-backs, kicks) are zero.
 
-**Reporting.** One report file `docs/audit-report-combat-areas.md`, one section per area below (A … P), each with
+**Reporting.** One report file `iterations/0001.general-audit/audit-report-combat-areas.md`, one section per area below (A … P), each with
 the summary table, the detailed rows, and a "needs in-game measurement" list that feeds section 4. Fixes go to a
-separate `docs/fixes-combat-areas.md` like last time.
+separate `iterations/0001.general-audit/fixes/fixes-combat-areas.md` like last time.
 
 ---
 
@@ -96,7 +96,7 @@ reported as "needs in-game confirmation" and never measured, or regressed when t
 |----|------|----------------|----------------------|
 | A1 | **Crouching eye height 1.54 (regressed).** The first report relied on "patch 0025" giving crouching players a 1.54 eye height. That patch is not in the current stack: `Player.java` in the applied repo has no 1.54, so crouching uses the modern 1.27. | Eye position is the origin of `AttackRange` (reach check), `hasLineOfSight` (mob targeting, any remaining LOS logic), arrow/throwable/fishing-hook spawn height (`getEyeY() - 0.1`), `isEyeInFluid` (drowning), and `ServerPlayer` block-interaction raycasts. 1.8 `EntityHuman.getHeadHeight()`: 1.62, minus 0.08 when sneaking. | Diff `Player#getDefaultDimensions`/`EntityDimensions` CROUCHING eye height against 1.8; expect 1.54 server-side. Pose dimensions (1.5 tall box) stay as documented in `UNIMPLEMENTED_FEATURES.md` item 1 but see K2. In-game: sneaking bot shoots an arrow at pitch 0; arrow spawn y must be feet + 1.44 on both servers. |
 | A2 | **Unmeasured fixes.** `docs/fixes-combat-core.md` ends with "Verify in game still needs to be checked". | Fall damage 5/10/23 blocks (M1), blocking vs bypass damage types (B2), 3-second respawn protection (S5), no arm swing on block start (B5), no set-backs after arrow/rod/explosion velocity (M1). | Section 4 scenarios V6, V7, V11, V15, V19. |
-| A3 | **Hit-cadence harness.** `docs/audit-report-tickloop-player-tick.md` §6 E describes the logging patch + scripted clients needed to close the "2 vs 3 hits" question; never built. | Without it, every cadence claim is source-only. | Section 4 V1 with the logging patch (`docs/patches/0001` extended per §6 E). |
+| A3 | **Hit-cadence harness.** `docs/audit-report-tickloop-player-tick.md` §6 E describes the logging patch + scripted clients needed to close the "2 vs 3 hits" question; never built. | Without it, every cadence claim is source-only. | Section 4 V1 with the logging patch (`work/selenium/docs/patches/0001` extended per §6 E). |
 | A4 | **Player command packets.** Plan step 7 listed sprint/sneak flags; the report has no row for `handlePlayerCommand` (START/STOP_SPRINTING, PRESS/RELEASE_SHIFT_KEY, START_RIDING_JUMP) vs 1.8 `PacketPlayInEntityAction`, nor for `ServerboundPlayerInputPacket` (emulated by ViaBackwards) feeding `setShiftKeyDown`. | Sprint state gates the extra knockback and the crit; sneak state gates eye height (A1) and edge back-off. | Row per command: what the server sets, validation (1.8 validates nothing), what cancels sprint server-side (list every `setSprinting(false)` call in both: 1.8 expects only the attack reset and respawn/dimension change; modern has more, e.g. `Player#tick`/`aiStep` hunger or collision checks). |
 | A5 | **Vehicle movement.** `handleMoveVehicle` and attacking/being attacked while riding (horses in HCF). 1.8 `PlayerConnection#a(PacketPlayInFlying)` vehicle branch, `EntityPlayer#l()` while riding, crit requires `vehicle == null`, reach measured from the rider's position. | Not covered by the first report. | Rows: position source while riding, moved-too-quickly for vehicles, crit/sprint while riding, knockback applied to the rider vs the vehicle (1.8 `EntityLiving#a` on a riding entity moves the rider only; modern `knockback` + `Entity#isPassenger` rules). LOW unless a target game mode uses horses. |
 | A6 | **Teleports.** `internalTeleport` relative flags and their effect on `deltaMovement`, `fallDistance` reset, `awaitingPositionFromClient` packet dropping (1.8 `checkMovement`), set-back packets after `PlayerMoveEvent` cancellation. | Only the ack path was reported. | Rows per teleport cause: plugin teleport, pearl (area G), respawn, set-back. Expected 1.8: `setLocation` keeps motion, `fallDistance = 0` only where 1.8 resets it explicitly. PandaSpigot `smooth-teleportation` defaults to `false`: INFO. |
@@ -451,24 +451,24 @@ the random and timing-dependent items (hit cadence, arrow damage spread, EPF, tr
 
 ### 4.1 Setup
 
-- **Servers.** PandaSpigot 1.8.8 (built from `pandaspigot/`), Selenium (this branch) with the `via/` forks installed,
+- **Servers.** PandaSpigot 1.8.8 (built from `references/pandaspigot/`), Selenium (this branch) with the Via forks (`references/viaversion`, `references/viabackwards`, `references/viarewind`) installed,
   both with a fresh config directory and the same arena: superflat, `doDaylightCycle false`, `doWeatherCycle false`,
   `doMobSpawning false`, `naturalRegeneration` toggled per scenario, difficulty normal, `pvp true`, the same
   `spigot.yml`/`paper.yml` defaults (do not tune; the audit is about defaults; where a 1.8 PvP fork default is
   assumed, use it on both).
-- **Server logging patch.** Extend `docs/patches/0001-Player-Ticking-Horrible-Loggers.patch` into one patch per
+- **Server logging patch.** Extend `work/selenium/docs/patches/0001-Player-Ticking-Horrible-Loggers.patch` into one patch per
   server that prints a JSON line per player per tick: `tick, gameTime, uuid, pos, deltaMovement, onGround, health,
   absorption, food, saturation, exhaustion, damageCooldownTime/noDamageTicks, lastHurt, hurtTime, fallDistance,
   fireTicks, sprinting, sneaking, usingItem, activeEffects`, plus event lines for: accepted hit (attacker, victim,
   source, raw damage, final damage, blocked, crit, knockback vector before/after extra, velocity packet payload),
   projectile spawn (pos, motion, rotation) and hit (pos, target, damage), `PlayerFailMoveEvent`/`moved wrongly`/
   `moved too quickly`/`clipped into block`/teleport set-backs, kicks, effect add/remove, exhaustion calls (source,
-  amount). Keep both patches in `docs/patches/` (`0002-combat-loggers-selenium.patch`, `0002-combat-loggers-pandaspigot.patch`).
+  amount). Keep both patches in `iterations/0001.general-audit/patches/` (`0002-combat-loggers-selenium.patch`, `0002-combat-loggers-pandaspigot.patch`).
 - **Bots.** One bot framework that speaks 1.8.9 (Mineflayer supports 1.8.9; alternatively a stripped 1.8 headless
   client). The *same* script drives the same bots against both servers: Selenium is reached through the Via stack
   exactly like a real 1.8 player; PandaSpigot directly. Bots send raw packets on a fixed 50 ms schedule (movement
-  every tick, attack every N ticks) so human timing is removed. Scripts live in `scripts/bots/`.
-- **Comparison.** A script (`scripts/bots/compare.py`) aligns the two logs on the scenario start marker and applies
+  every tick, attack every N ticks) so human timing is removed. Scripts live in `iterations/0001.general-audit/scripts/bots/`.
+- **Comparison.** A script (`iterations/0001.general-audit/scripts/bots/compare.py`) aligns the two logs on the scenario start marker and applies
   the pass criteria from section 1 (float tolerance for deterministic values; KS test / histogram equality for
   random ones; zero counters). Output: one table per scenario with PASS/FAIL per quantity.
 - **Determinism aids.** Where a scenario involves randomness that cannot be disabled (arrow crit damage, EPF,
@@ -502,8 +502,8 @@ the random and timing-dependent items (hit cadence, arrow damage spread, EPF, tr
 
 ### 4.3 Deliverables of this step
 
-- `docs/patches/0002-*.patch` (both servers), `scripts/bots/*` (scenario scripts + `compare.py`), raw logs in
-  `docs/logs/02.<scenario>.<server>.log`, and a results table per scenario appended to the report (section "In-game
+- `iterations/0001.general-audit/patches/0002-*.patch` (both servers), `iterations/0001.general-audit/scripts/bots/*` (scenario scripts + `compare.py`), raw logs in
+  `iterations/0001.general-audit/logs/02.<scenario>.<server>.log`, and a results table per scenario appended to the report (section "In-game
   results"). Any FAIL becomes a finding in the corresponding area with the log line that shows it.
 
 ---
@@ -522,14 +522,14 @@ needed for the random/timing items:
 7. Areas K, L, M, P.
 8. Area N (decisions) as a short section with recommendations.
 9. Section 4: build the logging patches and bot scripts, run V1–V19, append results, convert FAILs to findings.
-10. `docs/fixes-combat-areas.md`: fixes ordered by severity, one patch or profile value each, re-run the affected
+10. `iterations/0001.general-audit/fixes/fixes-combat-areas.md`: fixes ordered by severity, one patch or profile value each, re-run the affected
     scenarios after each fix.
 
 Expected findings before any work starts (so the auditor can confirm or refute them early): A1 (crouch eye height
 regressed), I4/B9/C6 (exhaustion values), H3 (hidden effect stacking), H4 (splash 3/4 duration), F4 (splash `d1`
 rule), E2 (arrow 0.16 offset), G6 (pearl persistence), K5 (cramming), L4 (tracking range).
 
-Not findings by decision (do not re-raise): the four entries of `docs/UNIMPLEMENTED_FEATURES.md` (crouching hitbox
+Not findings by decision (do not re-raise): the four entries of `work/selenium/docs/UNIMPLEMENTED_FEATURES.md` (crouching hitbox
 height, multiple positions per tick handled by ViaRewind, repeated sprint-jump boost, interpolation intervals), and
 everything area N classifies as reimagined (netherite tiers and knockback resistance, shield losing purpose, items
 with their own gameplay).

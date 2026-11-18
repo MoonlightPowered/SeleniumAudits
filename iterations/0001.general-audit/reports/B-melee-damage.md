@@ -1,8 +1,8 @@
 # Audit report B: melee damage composition (attacker side)
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area B.
-Context: `docs/audit-context-combat-areas.md` (§4 facts cited, not re-derived). `$R` = `selenium-server/src/minecraft/java`,
-`$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`, `PL` = `$R/net/minecraft/world/entity/player/Player.java`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area B.
+Context: `HANDOFF_NOTES.md` (§4 facts cited, not re-derived). `$R` = `work/selenium/selenium-server/src/minecraft/java`,
+`$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`, `PL` = `$R/net/minecraft/world/entity/player/Player.java`,
 `EH` = `$P/EntityHuman.java`. Severity scale as in plan §1.
 
 ## 1. Summary
@@ -93,7 +93,7 @@ only when `wasHurt` (`PL:1082-1086`); swords `Weapon(1)` (`ToolMaterial.java:95`
 
 ### B9 — Attack exhaustion
 
-`PL:1088` `causeFoodExhaustion(spigotConfig.combatExhaustion)` after a registered hit; `paper-server/.../SpigotWorldConfig.java:428` default
+`PL:1088` `causeFoodExhaustion(spigotConfig.combatExhaustion)` after a registered hit; `work/selenium/paper-server/.../SpigotWorldConfig.java:428` default
 **0.1**. 1.8 `EH:1100` with `SpigotWorldConfig.java:315` default **0.3**. MEDIUM together with C6.1 (report C): fix as a profile value
 `attackExhaustion` (legacy 0.3, modern 0.1) used at `PL:1088` and `:1408`, leaving the Spigot option as a fallback; area I owns the hunger verdict.
 
@@ -139,7 +139,7 @@ Selenium: `PL:221, 609, 1017-1120, 1125-1137, 1149-1210, 1330-1345, 1996-2008, 2
 `enchantment/sharpness.json.patch`; tags `tags/item/enchantable/{sharp_weapon,melee_weapon,weapon,fire_aspect}.json`, `tags/item/{swords,axes}.json`;
 `effects/Ignite.java:17-31`, `effects/DamageEntity.java:26-29`, `effects/ChangeItemDamage.java:20-27`; `EnchantmentHelper.java:172-275`;
 `MobEffects.java:43-47, 74-78`; `MobEffect.java:161-163, 207-210`; `AttributeInstance.java:148-166`; `Attributes.java:17-19`; `Mob.java:1622-1640`;
-`zombie/Zombie.java:151, 344-359`; `LivingEntity.java:1562, 1654, 1713, 4968-4975`; `Entity.java:1057-1081`; `paper-server/.../SpigotWorldConfig.java:428`.
+`zombie/Zombie.java:151, 344-359`; `LivingEntity.java:1562, 1654, 1713, 4968-4975`; `Entity.java:1057-1081`; `work/selenium/paper-server/.../SpigotWorldConfig.java:428`.
 
 ## 5. Out of scope / handed to other areas
 

@@ -1,7 +1,7 @@
 # Audit report J: fire, lava, fall and environmental damage
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area J.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area J.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `E` = `$R/net/minecraft/world/entity/Entity.java`, `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`, `PE` = `$P/Entity.java`, `PL` = `$P/EntityLiving.java`.
 Severity scale as in plan §1.
 
@@ -100,7 +100,7 @@ and surface, count ticks to full air (J5.1).
 `$P/BlockCactus.java:88-91`; `$P/PlayerConnection.java:431, 481`.
 Selenium: `E:920-952, 975-984, 1034-1093, 1227, 1467-1495, 1546-1551, 2118-2165, 3100-3115`; `LE:388-410, 459-491, 630-644, 2293-2335, 2360-2368, 2856-2858, 3389, 4993`;
 `Player.java:1606-1616`; `ServerGamePacketListenerImpl.java:1779-1790`; `BaseFireBlock.java:140-160`; `CactusBlock.java:119-129`; `Block.java:554-557`;
-`Attributes.java:32-87`; `Enchantments.java:186-190, 297`; `paper-server/.../CraftWorld.java:191-213`.
+`Attributes.java:32-87`; `Enchantments.java:186-190, 297`; `work/selenium/paper-server/.../CraftWorld.java:191-213`.
 
 ## 5. Out of scope / handed to other areas
 

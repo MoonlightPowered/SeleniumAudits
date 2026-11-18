@@ -1,21 +1,21 @@
 # Audit report V: in-game validation (plan section 4)
 
 Date: 2026-11-17. Branch `audit/motion`, applied repo HEAD = `a25fb85f` + temporary `0015-Combat-Loggers`. Plan:
-`docs/audit-plan-combat-areas.md` §4 (V1–V19) and §5 step 9. Context: `docs/audit-context-combat-areas.md` (§8 explains how to rerun).
-`$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`.
-Logs: `docs/logs/02.<V>.<server>.{server.jsonl,bot.jsonl,console.log}`; per-scenario comparison tables: `docs/logs/02.<V>.compare.md`.
+`iterations/0001.general-audit/audit-plan-combat-areas.md` §4 (V1–V19) and §5 step 9. Context: `HANDOFF_NOTES.md` (§8 explains how to rerun).
+`$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`.
+Logs: `iterations/0001.general-audit/logs/02.<V>.<server>.{server.jsonl,bot.jsonl,console.log}`; per-scenario comparison tables: `iterations/0001.general-audit/logs/02.<V>.compare.md`.
 Severity scale as in plan §1. The `UNIMPLEMENTED_FEATURES.md` items are excluded.
 
 ## 0. Setup
 
 | Item | Value |
 |---|---|
-| Reference | PandaSpigot 1.8.8 (git `pandaspigot/`, commit "Combat Loggers" on "Motion Loggers"), Docker `eclipse-temurin:17-jre`, port 25565 |
+| Reference | PandaSpigot 1.8.8 (git `references/pandaspigot/`, commit "Combat Loggers" on "Motion Loggers"), Docker `eclipse-temurin:17-jre`, port 25565 |
 | Under test | Selenium paperclip with `0015-Combat-Loggers` (temporary; drop after step 9), ViaVersion 5.12.3 / ViaBackwards 5.12.3 / ViaRewind 4.2.1, port 25566 |
 | World | Flat, surface y=4, view distance 10, offline, difficulty normal, no natural mobs, fixed time and weather. Same arena built by `scenarios.js buildArena` on both |
-| Clients | Mineflayer 4.39.0 as 1.8.9 (`scripts/bots`). Sends a flying packet every client tick, swings before `use_entity`, applies its own velocity |
+| Clients | Mineflayer 4.39.0 as 1.8.9 (`iterations/0001.general-audit/scripts/bots`). Sends a flying packet every client tick, swings before `use_entity`, applies its own velocity |
 | Logging | Server: one JSON line per tick snapshot, damage-window decision, hurt, knockback, attack, exhaustion, effect change, own-velocity packet, teleport (with caller), projectile tick/removal. Bot: client tick, received velocity and position packets |
-| Comparison | `scripts/bots/compare.py`: deterministic quantities exact (1e-6, velocities quantised to 1/8000), random quantities KS p > 0.05 with N ≥ 200 where the plan asks for it, counters equal. ±1 tick in event timing is reported as PHASE (Paper runs packets between ticks, so a Selenium event carries the previous tick number) |
+| Comparison | `iterations/0001.general-audit/scripts/bots/compare.py`: deterministic quantities exact (1e-6, velocities quantised to 1/8000), random quantities KS p > 0.05 with N ≥ 200 where the plan asks for it, counters equal. ±1 tick in event timing is reported as PHASE (Paper runs packets between ticks, so a Selenium event carries the previous tick number) |
 | Run | Full run, both servers in parallel. V1–V12 in one pass; V12's last two `disconnect` reps hung (stale bot reference in the harness, fixed) and were rerun as `V12d` with V13–V20. V14 was rerun because the victim `reset` cleared the afterburn (now `tp`) |
 
 **Reading the counts.** Most FAIL rows in the tables below are not separate findings:
@@ -230,4 +230,4 @@ regeneration). The rain-strength ramp after `weather rain` is not phase-aligned 
 1. Step 10 fixes doc: add V-2, V-3, V-9, V-12, V-13 as new rows. Use the in-game numbers above for D8.1, G6, F4.1, H4.1, H3.1, I4.1/B9/C6.1, A1, A7.1, D5, K3.1. Downgrade C8.1 (see M6.1) and correct J4.
 2. Rerun V-14 with rain pre-ramped, V12 `riding` with the mount state verified, and V18 `skeleton10` with a longer window.
 3. Before patching V-2, record a real 1.8.9 client (or Mineflayer locked to the server tick) to confirm the one-packet lag isn't a Mineflayer artefact.
-4. Drop `0015-Combat-Loggers` after step 10. The PandaSpigot logger commit lives only in the `pandaspigot/` checkout.
+4. Drop `0015-Combat-Loggers` after step 10. The PandaSpigot logger commit lives only in the `references/pandaspigot/` checkout.

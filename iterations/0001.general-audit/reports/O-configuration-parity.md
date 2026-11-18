@@ -1,10 +1,10 @@
 # Audit report O: configuration parity (defaults that silently change combat)
 
-Date: 2026-11-16. Branch `audit/motion`. Plan: `docs/audit-plan-combat-areas.md` §3 area O (builds on `docs/reports/00-inventory.md` §3).
-`$P` = `pandaspigot/PandaSpigot-Server/src/main/java` (1.8 config classes under `org/spigotmc`, `org/github/paperspigot`, `com/hpfxd/pandaspigot/config`),
-Paper config = `paper-server/src/main/java/org/spigotmc/{SpigotConfig,SpigotWorldConfig}.java` and `io/papermc/paper/configuration/{GlobalConfiguration,WorldConfiguration}.java`,
-Pufferfish = `pufferfish-server/src/main/java/gg/pufferfish/pufferfish/PufferfishConfig.java`,
-Selenium = `selenium-server/src/main/java/com/moonlightpowered/selenium/configuration/**`. Severity scale as in plan §1. A "profile" verdict
+Date: 2026-11-16. Branch `audit/motion`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area O (builds on `iterations/0001.general-audit/reports/00-inventory.md` §3).
+`$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java` (1.8 config classes under `org/spigotmc`, `org/github/paperspigot`, `com/hpfxd/pandaspigot/config`),
+Paper config = `work/selenium/paper-server/src/main/java/org/spigotmc/{SpigotConfig,SpigotWorldConfig}.java` and `io/papermc/paper/configuration/{GlobalConfiguration,WorldConfiguration}.java`,
+Pufferfish = `work/selenium/pufferfish-server/src/main/java/gg/pufferfish/pufferfish/PufferfishConfig.java`,
+Selenium = `work/selenium/selenium-server/src/main/java/com/moonlightpowered/selenium/configuration/**`. Severity scale as in plan §1. A "profile" verdict
 means the value should move into `CombatProfile` per the project's design rule (profiles own combat values).
 
 ## 1. Summary

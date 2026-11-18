@@ -1,9 +1,9 @@
 # Audit report 00: inventory (plan section 2)
 
-Date: 2026-11-16. Branch `audit/motion`. Plan: `docs/audit-plan-combat-areas.md` section 2. Context:
-`docs/audit-context-combat-areas.md`. All paths are relative to `/home/biquaternions/IdeaProjects/Selenium`;
-`$R` = `selenium-server/src/minecraft/java` (applied Minecraft sources, git repo), `$P` =
-`pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`.
+Date: 2026-11-16. Branch `audit/motion`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` section 2. Context:
+`HANDOFF_NOTES.md`. All paths are relative to the SeleniumAudits workspace root;
+`$R` = `work/selenium/selenium-server/src/minecraft/java` (applied Minecraft sources, git repo), `$P` =
+`references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`.
 
 ## 0. State of the stack at audit time (differs from the hand-off notes)
 
@@ -32,10 +32,10 @@ Consequences for the audit:
 - **0015 "Legacy Spawn Invulnerability" was folded into 0003.** The code lives in `$R/net/minecraft/server/level/ServerPlayer.java:725-736`
   (`selenium$invulnerableTickTime`) and `:1831-1841` (`selenium$isSpawnInvulnerableTo`), introduced by commit `03c73a69`
   (`git log -S'selenium$invulnerableTickTime'`). Profile value `spawnInvulnerabilityTicks` (legacy 60) still exists
-  (`selenium-api/.../CombatProfile.java:166`, `BuiltinCombatProfiles.java:55`).
+  (`work/selenium/selenium-api/.../CombatProfile.java:166`, `BuiltinCombatProfiles.java:55`).
 - **0016 "Allow Multiple Positions Per Tick" and 0017 "Configurable Repeated Sprint Jump Boost" are gone**, together with the
-  profile values `allowsMultiplePositionsPerTick` and `limitsRepeatedSprintJumpBoost` (grep over `selenium-api`, `selenium-server/src/main`
-  and `$R` finds nothing). This matches `docs/UNIMPLEMENTED_FEATURES.md` items 2 and 3. The 250 ms repeated-crit guard is present in
+  profile values `allowsMultiplePositionsPerTick` and `limitsRepeatedSprintJumpBoost` (grep over `work/selenium/selenium-api`, `work/selenium/selenium-server/src/main`
+  and `$R` finds nothing). This matches `work/selenium/docs/UNIMPLEMENTED_FEATURES.md` items 2 and 3. The 250 ms repeated-crit guard is present in
   **both** servers (PandaSpigot patch `0083`, `$P/EntityLiving.java:1303-1322`; Paper `$R/net/minecraft/world/entity/LivingEntity.java:3060-3075`),
   so item 3 is parity, not a gap. Item 2 (second position packet per tick) is now handled by the modern kick at
   `$R/net/minecraft/server/network/ServerGamePacketListenerImpl.java:1480-1486` plus the patched ViaBackwards tick end (context §4, M2).
@@ -138,7 +138,7 @@ repeated. Verified additions and corrections:
 
 ## 3. Combat-relevant configuration: 1.8 default vs Selenium source of truth
 
-Preliminary table for area O (verdicts there). "Paper default" = `paper-server/src/main/java/org/spigotmc/SpigotWorldConfig.java` /
+Preliminary table for area O (verdicts there). "Paper default" = `work/selenium/paper-server/src/main/java/org/spigotmc/SpigotWorldConfig.java` /
 `io/papermc/paper/configuration/{Global,World}Configuration.java`.
 
 | Option | 1.8 default (file:line) | Selenium source of truth | Value at default | Note |
@@ -161,7 +161,7 @@ Preliminary table for area O (verdicts there). "Paper default" = `paper-server/s
 | `random-arrow-trajectory` / `random-arrow-damage` | true / true (:41-42, :64) | `ProjectileAttributes.uncertainty` 1.0 / arrow crit code | to verify in E | E |
 | `smooth-teleportation` | false | n/a | ✓ | A6 (INFO) |
 | `limit-player-interactions` | true, 5 packets / 30 ms (`PaperSpigotConfig.java:155`, `$P/PlayerConnection.java:690-703`) | `spamLimiter.incomingPacketThreshold` 300 ms / 9 packets (`GlobalConfiguration.java:165`, SGPLI 2148-2165) | see report A, A10 | A10 |
-| packet limiter | 7 s / 500 pkt/s (`pandaspigot/patches/server/0050…:51`) | `packetLimiter.allPackets` 7.0 / 500.0 (`GlobalConfiguration.java:254`) | identical | ✓ |
+| packet limiter | 7 s / 500 pkt/s (`references/pandaspigot/patches/server/0050…:51`) | `packetLimiter.allPackets` 7.0 / 500.0 (`GlobalConfiguration.java:254`) | identical | ✓ |
 | `collisions.enable-player-collisions` / `only-players-collide` / `allow-player-cramming-damage` | n/a (1.8 always pushes players, no cramming) | `GlobalConfiguration.java:279`, `WorldConfiguration.java:505,510` | true / false / false | K |
 | `misc.disable-relative-projectile-velocity` | n/a | superseded by `inheritShooterVelocity` (`Projectile.java:236`) | false | ✓ |
 | `unsupported-settings.update-equipment-on-player-actions` | n/a | superseded by `allowsAttributeSwapping` | true (ignored when legacy) | ✓ |
@@ -181,7 +181,7 @@ Preliminary table for area O (verdicts there). "Paper default" = `paper-server/s
 | `0083 Backport ArrowDMG fix` | `EntityLiving#bF`: players get the 0.2 sprint-jump boost at most every 250 ms (`$P/EntityLiving.java:1303-1322`) | same guard in Paper (`LivingEntity.java:3060-3075`) | parity (UNIMPLEMENTED #3 is moot) |
 | `0084 Random arrow damage toggle` | `randomArrowDamage` default true (crit roll) | to verify | E |
 | `0102 Fix GH-244 Hit Registration` | removes the 9-blocks-without-LOS branch | done (context §4) | A |
-| `0108 Fix collision detection of entities with blocks` | restores vanilla: `checkBlockCollisions()` runs at the end of `Entity#move` and the CraftBukkit "not moving → return" shortcut is removed (`pandaspigot/patches/server/0108…`) | modern `Entity#move` → `applyEffectsFromBlocks`/`checkInsideBlocks` after moving (vanilla) | J, K (INFO expected) |
+| `0108 Fix collision detection of entities with blocks` | restores vanilla: `checkBlockCollisions()` runs at the end of `Entity#move` and the CraftBukkit "not moving → return" shortcut is removed (`references/pandaspigot/patches/server/0108…`) | modern `Entity#move` → `applyEffectsFromBlocks`/`checkInsideBlocks` after moving (vanilla) | J, K (INFO expected) |
 | `0119 Fix spawn point radius on respawn`, `0124 Fix vanilla spawn protection` | respawn position / build protection | not combat | M (INFO) |
 | `0129 Entity tracking range vanilla option` | optional vanilla ranges | `entity-tracking-range` | L4 |
 

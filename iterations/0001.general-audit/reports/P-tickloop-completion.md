@@ -1,8 +1,8 @@
 # Audit report P: tick loop completion items
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area P.
-Context: `docs/audit-context-combat-areas.md`; previous report `docs/audit-report-tickloop-player-tick.md` (settled the cooldown clock).
-`$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area P.
+Context: `HANDOFF_NOTES.md`; previous report `docs/audit-report-tickloop-player-tick.md` (settled the cooldown clock).
+`$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `SP` = `$R/net/minecraft/server/level/ServerPlayer.java`, `PL` = `$R/net/minecraft/world/entity/player/Player.java`, `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`,
 `E` = `$R/net/minecraft/world/entity/Entity.java`, `SCL` = `$R/net/minecraft/server/network/ServerConnectionListener.java`,
 `EP` = `$P/EntityPlayer.java`, `EH` = `$P/EntityHuman.java`, `PLv` = `$P/EntityLiving.java`, `PE` = `$P/Entity.java`. Severity scale as in plan §1.
@@ -51,7 +51,7 @@ channel closes. Unchanged since the tickloop report (H1). Not reachable by a pla
 
 ### P2 — Commit message and T1 wording (LOW, docs)
 
-`selenium-server/minecraft-patches/features/0010-Legacy-Tickloop-Ticking-Order.patch:8-25` still states:
+`work/selenium/selenium-server/minecraft-patches/features/0010-Legacy-Tickloop-Ticking-Order.patch:8-25` still states:
 
 > 2. The player entity used to tick as part of a packet scheduled task at the start of the tick, which has caused the attack frequency to
 > be 1 tick longer (divided by 2 in LivingEntity). See: BukkitOldCombatMechanics/issues/19

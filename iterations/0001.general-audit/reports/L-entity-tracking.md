@@ -1,10 +1,10 @@
 # Audit report L: entity tracking and visibility (server side)
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area L.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area L.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `SE` = `$R/net/minecraft/server/level/ServerEntity.java`, `CM` = `$R/net/minecraft/server/level/ChunkMap.java`, `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`,
 `ET` = `$P/EntityTracker.java`, `ETE` = `$P/EntityTrackerEntry.java`, `PLv` = `$P/EntityLiving.java`. Severity scale as in plan §1.
-`docs/UNIMPLEMENTED_FEATURES.md` item 4 (interpolation intervals) is not re-raised; L3 and L6 only record the constants.
+`work/selenium/docs/UNIMPLEMENTED_FEATURES.md` item 4 (interpolation intervals) is not re-raised; L3 and L6 only record the constants.
 
 ## 1. Summary
 
@@ -22,7 +22,7 @@ No HIGH or MEDIUM finding in this area.
 
 | | 1.8 | Selenium |
 |---|---|---|
-| call site | `$P/MinecraftServer.java:898-944` world loop: `doTick()` → `tickEntities()` (entities, then tile entities inside `World#tickEntities`) → `getTracker().updatePlayers()` with automatic flushing disabled for the duration (PandaSpigot `0012`, `pandaspigot/patches/server/0012-…:15-30`) | `$R/net/minecraft/server/level/ServerLevel.java:927-931` (patch 0010 part 1): `tickBlockEntities()` → `chunkMap.tick()` ("selenium:tracker"); removed from `ServerChunkCache.java:511` where Paper ran it before entity ticking |
+| call site | `$P/MinecraftServer.java:898-944` world loop: `doTick()` → `tickEntities()` (entities, then tile entities inside `World#tickEntities`) → `getTracker().updatePlayers()` with automatic flushing disabled for the duration (PandaSpigot `0012`, `references/pandaspigot/patches/server/0012-…:15-30`) | `$R/net/minecraft/server/level/ServerLevel.java:927-931` (patch 0010 part 1): `tickBlockEntities()` → `chunkMap.tick()` ("selenium:tracker"); removed from `ServerChunkCache.java:511` where Paper ran it before entity ticking |
 | flush | re-enabled per world after the tracker (`0012`), then `aq().c()` (connections) and `v.tick()` (players) at `:964-968` | `MinecraftServer.java:1757` `suspendFlushing()` before the world tick, `:1830` `playerList.tick()`, `:1848` `resumeFlushing()` at tick end |
 | what the tracker does per entity | `ETE:71-270` `track()` | `CM:1095-1116` `newTrackerTick` → `moonrise$tick` (viewer set) → `SE:112-266` `sendChanges()` |
 
@@ -62,7 +62,7 @@ not larger than 1.8's; nothing here can make it larger (every 1.8 trigger also t
 | Item | 1.8 | Selenium | verdict |
 |---|---|---|---|
 | per-type vanilla range | players 512 (`ET:27`), hooks 64 (`:39`), arrows 64 (`:41`), snowballs/pearls/eggs/potions/xp bottles 64 (`:46-57`), items 64 (`:61`) | players 32 chunks (512), arrows/spectral arrows/hooks/snowballs/pearls/eggs/potions/xp bottles 4 chunks (64), items 6 chunks (96) (`EntityTypes.java:191, 377, 412, 448, 593, 843, 940, 956, 1200, 1212`) | INFO (overridden below) |
-| Spigot override | `$P/../org/spigotmc/TrackingRange.java:22-60`: players → `playerTrackingRange` **48**, monsters/animals 48, item/frame/painting/orb → misc **32**, everything else (projectiles, hooks) → other **64** (`SpigotWorldConfig.java:156-160`); `0129` lets −1 mean vanilla, default off | `paper-server/src/main/java/org/spigotmc/TrackingRange.java:23-57`: players → **128**, monsters/animals 96, items/frames/paintings/orbs → misc **96**, displays 128, everything else (projectiles, hooks, activation type MISC falls through) → other **64** (`SpigotWorldConfig.java:259-264`) | **L4.1 LOW** |
+| Spigot override | `$P/../org/spigotmc/TrackingRange.java:22-60`: players → `playerTrackingRange` **48**, monsters/animals 48, item/frame/painting/orb → misc **32**, everything else (projectiles, hooks) → other **64** (`SpigotWorldConfig.java:156-160`); `0129` lets −1 mean vanilla, default off | `work/selenium/paper-server/src/main/java/org/spigotmc/TrackingRange.java:23-57`: players → **128**, monsters/animals 96, items/frames/paintings/orbs → misc **96**, displays 128, everything else (projectiles, hooks, activation type MISC falls through) → other **64** (`SpigotWorldConfig.java:259-264`) | **L4.1 LOW** |
 | cap by view distance | `ET:22` `e = PlayerList#d()` = furthest viewable block (`viewDistance × 16 − 16`); `addEntity` clamps to it (`:99-101`) | `CM:1417` `min(effectiveRange, playerViewDistance × 16)`; `trackingRangeY` disabled by default | INFO |
 | vanish / `canSee` | CraftBukkit `canSee` in `ETE#updatePlayer` | `CM:1432-1434` | INFO |
 
@@ -127,6 +127,6 @@ inventory §4.
 
 - **Via (not audited, flagged for the owner):** ViaBackwards maps `ClientboundHurtAnimationPacket` (1.19.4+) for older clients; a 1.8 client
   may therefore receive the hurt status twice per full hit (from the damage event and from the hurt-animation packet). Harmless on 1.8
-  (status 2 just restarts the 10-tick hurt animation) but worth a look in `via/ViaBackwards` if players report a "double flash".
+  (status 2 just restarts the 10-tick hurt animation) but worth a look in `references/viabackwards` if players report a "double flash".
 - L4.1 is a configuration decision: report O (O4) owns the default; L only states the 48/128 effect.
 - Knockback velocity semantics (resistance roll before `velocityChanged`, inline melee packet) are report D's; L only confirms phase and audience.

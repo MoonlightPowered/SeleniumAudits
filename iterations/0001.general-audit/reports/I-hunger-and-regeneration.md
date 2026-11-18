@@ -1,7 +1,7 @@
 # Audit report I: hunger, exhaustion and natural regeneration
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area I.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area I.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `FM` = `$P/FoodMetaData.java`, `FD` = `$R/net/minecraft/world/food/FoodData.java`, `EH` = `$P/EntityHuman.java`, `SP` = `$R/net/minecraft/server/level/ServerPlayer.java`.
 Severity scale as in plan §1.
 
@@ -92,7 +92,7 @@ V9/V10 (hunger timeline over a scripted fight, before and after I4.1), V8 (regen
 1.8: `FM` (all); `EH:875, 1102, 1355-1363, 1383-1424, 1570-1572`; `$P/EntityLiving.java:1140`; `$P/MobEffectList.java:104`; `$P/Block.java:579`; `$P/BlockIce.java:16`;
 `$P/Item.java:540-706`; `$P/ItemFish.java:39-41, 56`; `$P/ItemFood.java:45-61`; `$P/BlockCake.java:59`; `SpigotWorldConfig.java:313-316`; `PaperSpigotWorldConfig.java:122-123`.
 Selenium: `FD` (all); `FoodConstants.java:6-32`; `SP:2068-2110, 2178-2190`; `Player.java:1088, 1408, 1756-1785`; `LivingEntity.java:2607`; `Block.java:537`; `CakeBlock.java:108-115`;
-`HungerMobEffect.java:13-24`; `Foods.java`; `Consumables.java:14-66`; `Consumable.java:35`; `paper-server/.../SpigotWorldConfig.java:411-432`.
+`HungerMobEffect.java:13-24`; `Foods.java`; `Consumables.java:14-66`; `Consumable.java:35`; `work/selenium/paper-server/.../SpigotWorldConfig.java:411-432`.
 
 ## 5. Out of scope / handed to other areas
 

@@ -1,7 +1,7 @@
 # Audit report M: player state, actions and lifecycle packets
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area M.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area M.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `SGPLI` = `$R/net/minecraft/server/network/ServerGamePacketListenerImpl.java`, `SP` = `$R/net/minecraft/server/level/ServerPlayer.java`,
 `PL` = `$R/net/minecraft/world/entity/player/Player.java`, `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`, `PLL` = `$R/net/minecraft/server/players/PlayerList.java`,
 `PC` = `$P/PlayerConnection.java`, `EH` = `$P/EntityHuman.java`, `EP` = `$P/EntityPlayer.java`, `PLv` = `$P/EntityLiving.java`.

@@ -1,7 +1,7 @@
 # Audit report G: ender pearls
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area G.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area G.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `TE` = `$R/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java`, `EEP` = `$P/EntityEnderPearl.java`,
 `SP` = `$R/net/minecraft/server/level/ServerPlayer.java`. Severity scale as in plan §1.
 

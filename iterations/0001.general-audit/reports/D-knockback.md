@@ -1,8 +1,8 @@
 # Audit report D: knockback (all sources)
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area D.
-Context: `docs/audit-context-combat-areas.md` (§4 facts cited, not re-derived). `$R` = `selenium-server/src/minecraft/java`,
-`$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`, `$K` = `selenium-server/src/main/java/com/moonlightpowered/selenium/combat/knockback`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area D.
+Context: `HANDOFF_NOTES.md` (§4 facts cited, not re-derived). `$R` = `work/selenium/selenium-server/src/minecraft/java`,
+`$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`, `$K` = `work/selenium/selenium-server/src/main/java/com/moonlightpowered/selenium/combat/knockback`,
 `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`. Severity scale as in plan §1.
 
 ## 1. Summary
@@ -163,7 +163,7 @@ Selenium: `LE:1540-1613, 1770, 1982-1992, 2094-2163, 3424-3445, 3575-3600`; `Pla
 `Entity.java:2453-2528`; `DamageSources.java:20-70, 179-263`; `Enchantments.java:158-162, 246-250, 676-688, 867-881`; tags under
 `$R/../resources/data/minecraft/tags/damage_type/`; `$K/KnockbackHelper.java`, `LegacyKnockbackFormula.java`, `DetailedKnockbackFormula.java`,
 `ModernKnockbackFormula.java`, `SeleniumKnockbackProfile.java:37-39`; `BuiltinCombatProfiles.java:20-28`; `ArmorMaterials.java:9-32`;
-`paper-server/.../CraftEventFactory.java:2236-2260`.
+`work/selenium/paper-server/.../CraftEventFactory.java:2236-2260`.
 
 ## 5. Out of scope / handed to other areas
 

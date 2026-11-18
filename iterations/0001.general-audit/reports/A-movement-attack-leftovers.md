@@ -1,8 +1,8 @@
 # Audit report A: movement and attack handling, leftovers from the first audit
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f` (14 feature commits, see `docs/reports/00-inventory.md` §0).
-Plan: `docs/audit-plan-combat-areas.md` §3 area A. Context: `docs/audit-context-combat-areas.md` (§4 facts are cited, not re-derived).
-`$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f` (14 feature commits, see `iterations/0001.general-audit/reports/00-inventory.md` §0).
+Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area A. Context: `HANDOFF_NOTES.md` (§4 facts are cited, not re-derived).
+`$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `SGPLI` = `$R/net/minecraft/server/network/ServerGamePacketListenerImpl.java`, `PC` = `$P/PlayerConnection.java`.
 Severity scale as in plan §1.
 
@@ -74,7 +74,7 @@ Not built. Nothing new; plan §4 V1.
 | A4.2 sprint speed modifier | `$P/EntityLiving.java:1239-1251` add/remove modifier `b` on MOVEMENT_SPEED (value not re-quoted in this pass: vanilla 0.3, operation 2) | `LivingEntity.java:2982-2988`, `SPEED_MODIFIER_SPRINTING` 0.3 `ADD_MULTIPLIED_TOTAL` (`:170-172`) | INFO (verifier: quote `EntityLiving.b`) |
 | A4.3 Sneak | `PC:1276-1283` `PlayerToggleSneakEvent`, `:1298-1303` `setSneaking` | `SGPLI:504-531` `handlePlayerInput`: event only on change, `setShiftKeyDown` if not cancelled and client loaded. 26.3 has no shift-key player command (`ServerboundPlayerCommandPacket.java:61-69` enum starts at `STOP_SLEEPING`) | INFO (see Via note) |
 | A4.4 Sneak from interact | n/a (1.8 `PacketPlayInUseEntity` carries no sneak flag) | `SGPLI:2972` `setShiftKeyDown(packet.usingSecondaryAction())` — Via fills the flag from its tracked state | INFO |
-| A4.5 Riding jump / open inventory | `PC:1313-1321` cases 6/7 → `EntityHorse.v(data)` / `g(player)` | `SGPLI:2818-2835` `START/STOP_RIDING_JUMP`, `OPEN_INVENTORY`; ViaRewind maps 1.8 action 6 → 7 (`via/ViaRewind/.../PlayerPacketRewriter1_9.java:457-458`) | INFO (not combat) |
+| A4.5 Riding jump / open inventory | `PC:1313-1321` cases 6/7 → `EntityHorse.v(data)` / `g(player)` | `SGPLI:2818-2835` `START/STOP_RIDING_JUMP`, `OPEN_INVENTORY`; ViaRewind maps 1.8 action 6 → 7 (`references/viarewind/.../PlayerPacketRewriter1_9.java:457-458`) | INFO (not combat) |
 | A4.6 STOP_SLEEPING | `PC:1314` `a(false,true,true)` | `SGPLI:2812-2817` `stopSleepInBed` + `awaitingPositionFromClient = position()` | INFO |
 | A4.7 START_FALL_FLYING | n/a | `SGPLI:2836-2840`; ViaRewind synthesises it when a 1.8 client sneaks mid-air with an elytra (`PlayerPacketRewriter1_9.java:459-464`) | INFO (N5) |
 | A4.8 every `setSprinting(false)` | `$P/EntityHuman.java:1012-1023` inside `if (flag2) { if (i > 0) {…} }` (hit registered, enchant+sprint > 0); `PC:1311`; `EntityOcelot` only otherwise (grep) | `Player.java:1241-1248` inside `selenium$causeExtraKnockback` (`:1239` guard `knockbackH > 0 ‖ knockbackV > 0`, called from the registered-hit branch `:1069-1078` with `KnockbackHelper.extra(enchant, sprint)`), gated by `resetsSprint` (legacy true); `:1263` is dead code (`if (false)`); `SGPLI:2810`. No other caller in `Player`, `ServerPlayer`, `LivingEntity`, `Entity`, `PlayerList` (grep `setSprinting(`, `setSharedFlag(FLAG_SPRINTING`) | INFO |
@@ -208,7 +208,7 @@ and not on PandaSpigot. INFO.
 PandaSpigot: `$P/EntityHuman.java:340-352, 376-470, 944-1030 (985, 1012-1023), 1355-1363, 1366-1392, 1390-1424, 1701-1712`;
 `$P/EntityLiving.java:897-917, 933-946, 1239-1251, 1298-1338, 1340-1440, 1607-1690`; `$P/Entity.java:448-530, 1893-1901`;
 `$P/EntityPlayer.java:330-370, 987-989, 1234-1246`; `$P/PlayerConnection.java:205-262, 270-486, 486-600, 690-760, 1271-1330`;
-`$P/World.java:1950-1985`; `$P/PlayerList.java:623`; `pandaspigot/patches/server/0050-Add-packet-limiter-config.patch:51`,
+`$P/World.java:1950-1985`; `$P/PlayerList.java:623`; `references/pandaspigot/patches/server/0050-Add-packet-limiter-config.patch:51`,
 `0083-Backport-ArrowDMG-fix.patch`; `org/github/paperspigot/PaperSpigotConfig.java:152-156`.
 Selenium: `Avatar.java:18-40, 66-67`; `Player.java:321-323, 360-396, 465-475, 944-1017, 1069-1078, 1126-1133, 1218-1266, 1296-1300,
 1557-1594, 2008, 2211-2214`; `LivingEntity.java:170-172, 2094-2145, 2982-2988, 3060-3075, 3081-3125, 3146-3262, 3340-3409, 3752-3907,
@@ -217,11 +217,11 @@ Selenium: `Avatar.java:18-40, 66-67`; `Player.java:321-323, 360-396, 465-475, 94
 `ServerGamePacketListenerImpl.java:296-298, 400, 504-552, 552-720, 790-815, 1478-1552, 1604-1665, 1715, 1770-1800, 1845-1866, 1920-2003,
 2148-2173, 2266-2270, 2287, 2752-2783, 2786-2850, 2960-2975`; `ServerConnectionListener.java:294-321`; `Connection.java:106-114, 168-180, 649-676`;
 `ServerboundPlayerCommandPacket.java:61-69`; `AbstractArrow.java:142`; `ThrowableItemProjectile.java:35`; `FishingHook.java:116, 136`;
-`paper-server/.../CraftEntity.java:301-366`, `CraftPlayer.java:2045`, `PlayerList.java:632`; `paper-api/.../TeleportFlag.java:28-40`;
+`work/selenium/paper-server/.../CraftEntity.java:301-366`, `CraftPlayer.java:2045`, `PlayerList.java:632`; `work/selenium/paper-api/.../TeleportFlag.java:28-40`;
 `GlobalConfiguration.java:160-166, 252-264`. Selenium classes: `SeleniumPearlProfile.java:72-77`, `BuiltinCombatProfiles.java`.
-Via: `ViaRewind/.../PlayerPacketRewriter1_9.java:296-316, 447-477`, `EntityPacketRewriter1_9.java:341`;
-`ViaBackwards/.../v1_21_2to1_21/rewriter/EntityPacketRewriter1_21_2.java:268-400, 512-596, 597-605, 658-662`, `storage/PlayerStorage.java:55-70, 110-125`;
-`ViaBackwards/.../v1_21_6to1_21_5/rewriter/EntityPacketRewriter1_21_6.java:72-82`; `ViaVersion/.../v1_21to1_21_2/rewriter/EntityPacketRewriter1_21_2.java:308-330, 400-440`.
+Via: `references/viarewind/.../PlayerPacketRewriter1_9.java:296-316, 447-477`, `EntityPacketRewriter1_9.java:341`;
+`references/viabackwards/.../v1_21_2to1_21/rewriter/EntityPacketRewriter1_21_2.java:268-400, 512-596, 597-605, 658-662`, `storage/PlayerStorage.java:55-70, 110-125`;
+`references/viabackwards/.../v1_21_6to1_21_5/rewriter/EntityPacketRewriter1_21_6.java:72-82`; `references/viaversion/.../v1_21to1_21_2/rewriter/EntityPacketRewriter1_21_2.java:308-330, 400-440`.
 
 ## 5. Out of scope / handed to other areas
 

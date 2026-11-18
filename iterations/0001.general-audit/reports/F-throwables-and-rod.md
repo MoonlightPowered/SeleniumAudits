@@ -1,7 +1,7 @@
 # Audit report F: throwables and the fishing rod
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area F.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area F.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `TP` = `$R/net/minecraft/world/entity/projectile/ThrowableProjectile.java`, `FH` = `$R/net/minecraft/world/entity/projectile/FishingHook.java`,
 `EFH` = `$P/EntityFishingHook.java`, `EP` = `$P/EntityProjectile.java`. Severity scale as in plan §1.
 

@@ -1,8 +1,8 @@
 # Audit report C: damage intake and mitigation (victim side)
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area C.
-Context: `docs/audit-context-combat-areas.md` (§4 facts cited, not re-derived). `$R` = `selenium-server/src/minecraft/java`,
-`$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`, `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area C.
+Context: `HANDOFF_NOTES.md` (§4 facts cited, not re-derived). `$R` = `work/selenium/selenium-server/src/minecraft/java`,
+`$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`, `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`,
 `SP` = `$R/net/minecraft/server/level/ServerPlayer.java`. Severity scale as in plan §1.
 
 ## 1. Summary

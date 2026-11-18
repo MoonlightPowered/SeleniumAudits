@@ -1,10 +1,10 @@
 # Audit report K: hitboxes, poses, eye heights and entity pushing
 
-Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `docs/audit-plan-combat-areas.md` §3 area K.
-Context: `docs/audit-context-combat-areas.md`. `$R` = `selenium-server/src/minecraft/java`, `$P` = `pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
+Date: 2026-11-16. Branch `audit/motion`, applied repo HEAD `a25fb85f`. Plan: `iterations/0001.general-audit/audit-plan-combat-areas.md` §3 area K.
+Context: `HANDOFF_NOTES.md`. `$R` = `work/selenium/selenium-server/src/minecraft/java`, `$P` = `references/pandaspigot/PandaSpigot-Server/src/main/java/net/minecraft/server`,
 `E` = `$R/net/minecraft/world/entity/Entity.java`, `LE` = `$R/net/minecraft/world/entity/LivingEntity.java`, `PL` = `$R/net/minecraft/world/entity/player/Player.java`,
 `AV` = `$R/net/minecraft/world/entity/Avatar.java`, `PE` = `$P/Entity.java`, `PLv` = `$P/EntityLiving.java`, `EH` = `$P/EntityHuman.java`.
-Severity scale as in plan §1. `docs/UNIMPLEMENTED_FEATURES.md` item 1 (crouching hitbox) is not re-raised; K2 only quantifies it.
+Severity scale as in plan §1. `work/selenium/docs/UNIMPLEMENTED_FEATURES.md` item 1 (crouching hitbox) is not re-raised; K2 only quantifies it.
 
 ## 1. Summary
 
