@@ -63,6 +63,9 @@ Once an audit is concluded, you can prompt the user to remove the handoff notes.
 
 ## Considerations
 
+The file ACCEPTED_PARITY_ISSUES.md contains a list of parity issues that were noticed during audits but have been
+deemed as acceptable. None of these should be taken into consideration during an audit unless explicitly stated.
+
 Logs are free to have any size while conducting the audit, however, before commiting logs, trim all that are too big
 to not be heavier than 5MB.
 
