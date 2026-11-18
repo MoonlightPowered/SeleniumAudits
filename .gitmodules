@@ -1,4 +1,4 @@
 
-[submodule = "selenium"]
+[submodule "selenium"]
 path = selenium
 url = https://github.com/MoonlightPowered/Selenium.git
