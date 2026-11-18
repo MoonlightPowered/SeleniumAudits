@@ -1,0 +1,16 @@
+[12:52:31] [Server thread/INFO]: BotA lost connection: Disconnected
+[12:52:31] [Server thread/INFO]: System chat: BotA left the game
+[12:52:35] [User Authenticator #5/INFO]: UUID of player BotA is 13e3b252-b051-3f1a-a391-3130352f76b5
+[12:52:35] [Server thread/INFO]: System chat: BotA joined the game
+[12:52:35] [Server thread/INFO]: BotA[/127.0.0.1:60790] logged in with entity id 1132 at ([minecraft:overworld]0.5, 4.0, -30.5)
+[12:52:35] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[12:52:35] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[12:52:35] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[12:52:47] [Server thread/INFO]: System chat: BotA suffocated in a wall
+[13:08:35] [RCON Client /127.0.0.1 #3/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[13:08:35] [Server thread/INFO]: BotB lost connection: Disconnected
+[13:08:35] [Server thread/INFO]: System chat: BotB left the game
+[13:08:35] [Server thread/INFO]: BotC lost connection: Disconnected
+[13:08:35] [Server thread/INFO]: System chat: BotC left the game
+[13:08:35] [Server thread/INFO]: BotA lost connection: Disconnected
+[13:08:35] [Server thread/INFO]: System chat: BotA left the game

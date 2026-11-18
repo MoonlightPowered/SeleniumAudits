@@ -1,0 +1,4 @@
+[14:12:14] [User Authenticator #2/INFO]: UUID of player BotC is c4b8d809-fff9-3a9a-a9ac-518bd79c2045
+[14:12:14] [Server thread/INFO]: System chat: BotC joined the game
+[14:12:14] [Server thread/INFO]: BotC[/127.0.0.1:47440] logged in with entity id 8 at ([minecraft:overworld]10.5, 4.0, -12.5)
+[14:12:14] [Server thread/WARN]: BotC moved too quickly! 10.5,4.0,-12.5

@@ -1,0 +1,389 @@
+From ad1c91cbe7fc61376fddf32e7d32d62f224ed13e Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 09:03:43 -0500
+Subject: [PATCH] Combat Loggers
+
+TEMPORARY: audit logging for Selenium docs/audit-plan-combat-areas.md section 4.
+---
+ .../selenium/debug/CombatLog.java             | 124 ++++++++++++++++++
+ .../java/net/minecraft/server/Entity.java     |   1 +
+ .../net/minecraft/server/EntityArrow.java     |   1 +
+ .../minecraft/server/EntityFishingHook.java   |   1 +
+ .../net/minecraft/server/EntityHuman.java     |   3 +
+ .../net/minecraft/server/EntityLiving.java    |   9 ++
+ .../net/minecraft/server/EntityPlayer.java    |  22 ++++
+ .../minecraft/server/EntityProjectile.java    |   1 +
+ .../server/PacketPlayOutEntityVelocity.java   |   7 +
+ .../server/PacketPlayOutExplosion.java        |   2 +
+ .../minecraft/server/PlayerConnection.java    |  12 ++
+ 11 files changed, 183 insertions(+)
+ create mode 100644 src/main/java/com/moonlightpowered/selenium/debug/CombatLog.java
+
+diff --git a/src/main/java/com/moonlightpowered/selenium/debug/CombatLog.java b/src/main/java/com/moonlightpowered/selenium/debug/CombatLog.java
+new file mode 100644
+index 000000000..a488bf47d
+--- /dev/null
++++ b/src/main/java/com/moonlightpowered/selenium/debug/CombatLog.java
+@@ -0,0 +1,124 @@
++package com.moonlightpowered.selenium.debug;
++
++import java.io.BufferedWriter;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.OutputStreamWriter;
++import java.io.Writer;
++import java.nio.charset.StandardCharsets;
++
++/**
++ * Combat audit logger (docs/audit-plan-combat-areas.md section 4). Identical on PandaSpigot and Selenium except for
++ * the tick source. Writes one JSON object per line to ./combatlog.jsonl. Not for production.
++ */
++public final class CombatLog {
++    private static final Object LOCK = new Object();
++    private static Writer out;
++    public static volatile boolean enabled = !Boolean.getBoolean("combatlog.disable");
++
++    private CombatLog() {
++    }
++
++    private static Writer out() throws IOException {
++        if (out == null) {
++            out = new BufferedWriter(new OutputStreamWriter(new FileOutputStream("combatlog.jsonl", true), StandardCharsets.UTF_8), 1 << 16);
++        }
++        return out;
++    }
++
++    public static void log(final String type, final Object... kv) {
++        if (!enabled) {
++            return;
++        }
++        final StringBuilder sb = new StringBuilder(256);
++        sb.append("{\"t\":").append(net.minecraft.server.MinecraftServer.currentTick)
++            .append(",\"ns\":").append(System.nanoTime())
++            .append(",\"th\":");
++        str(sb, Thread.currentThread().getName());
++        sb.append(",\"ev\":");
++        str(sb, type);
++        for (int i = 0; i + 1 < kv.length; i += 2) {
++            sb.append(',');
++            str(sb, String.valueOf(kv[i]));
++            sb.append(':');
++            val(sb, kv[i + 1]);
++        }
++        sb.append("}\n");
++        synchronized (LOCK) {
++            try {
++                final Writer w = out();
++                w.write(sb.toString());
++                w.flush();
++            } catch (final IOException e) {
++                enabled = false;
++                e.printStackTrace();
++            }
++        }
++    }
++
++    public static void mark(final String label) {
++        log("mark", "label", label);
++    }
++
++    /** Vector helper: [x, y, z]. */
++    public static double[] v(final double x, final double y, final double z) {
++        return new double[] {x, y, z};
++    }
++
++    private static void val(final StringBuilder sb, final Object o) {
++        if (o == null) {
++            sb.append("null");
++        } else if (o instanceof Double || o instanceof Float) {
++            final double d = ((Number) o).doubleValue();
++            if (Double.isNaN(d) || Double.isInfinite(d)) {
++                str(sb, String.valueOf(d));
++            } else if (o instanceof Float) {
++                sb.append(Float.toString((Float) o));
++            } else {
++                sb.append(Double.toString(d));
++            }
++        } else if (o instanceof Number || o instanceof Boolean) {
++            sb.append(o);
++        } else if (o instanceof double[]) {
++            final double[] a = (double[]) o;
++            sb.append('[');
++            for (int i = 0; i < a.length; i++) {
++                if (i > 0) sb.append(',');
++                val(sb, a[i]);
++            }
++            sb.append(']');
++        } else if (o instanceof Object[]) {
++            final Object[] a = (Object[]) o;
++            sb.append('[');
++            for (int i = 0; i < a.length; i++) {
++                if (i > 0) sb.append(',');
++                val(sb, a[i]);
++            }
++            sb.append(']');
++        } else {
++            str(sb, String.valueOf(o));
++        }
++    }
++
++    private static void str(final StringBuilder sb, final String s) {
++        sb.append('"');
++        for (int i = 0; i < s.length(); i++) {
++            final char c = s.charAt(i);
++            switch (c) {
++                case '"': sb.append("\\\""); break;
++                case '\\': sb.append("\\\\"); break;
++                case '\n': sb.append("\\n"); break;
++                case '\r': sb.append("\\r"); break;
++                case '\t': sb.append("\\t"); break;
++                default:
++                    if (c < 0x20) {
++                        sb.append(String.format("\\u%04x", (int) c));
++                    } else {
++                        sb.append(c);
++                    }
++            }
++        }
++        sb.append('"');
++    }
++
++}
+diff --git a/src/main/java/net/minecraft/server/Entity.java b/src/main/java/net/minecraft/server/Entity.java
+index 9d8bb72b4..ec56faaf8 100644
+--- a/src/main/java/net/minecraft/server/Entity.java
++++ b/src/main/java/net/minecraft/server/Entity.java
+@@ -215,6 +215,7 @@ public abstract class Entity implements ICommandListener {
+     }
+ 
+     public void die() {
++        if (!this.dead && (this instanceof IProjectile || this instanceof EntityFishingHook)) com.moonlightpowered.selenium.debug.CombatLog.log("proj_remove", "id", this.getId(), "type", EntityTypes.b(this), "reason", "die", "pos", com.moonlightpowered.selenium.debug.CombatLog.v(this.locX, this.locY, this.locZ), "mot", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ)); // Selenium - Combat Loggers
+         this.dead = true;
+     }
+ 
+diff --git a/src/main/java/net/minecraft/server/EntityArrow.java b/src/main/java/net/minecraft/server/EntityArrow.java
+index ecde0d9ec..6d2aa1f9c 100644
+--- a/src/main/java/net/minecraft/server/EntityArrow.java
++++ b/src/main/java/net/minecraft/server/EntityArrow.java
+@@ -127,6 +127,7 @@ public class EntityArrow extends Entity implements IProjectile {
+     }
+ 
+     public void t_() {
++        com.moonlightpowered.selenium.debug.CombatLog.log("proj", "id", this.getId(), "type", EntityTypes.b(this), "owner", this.shooter == null ? null : this.shooter.getName(), "age", this.ticksLived, "pos", com.moonlightpowered.selenium.debug.CombatLog.v(this.locX, this.locY, this.locZ), "mot", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ), "inGround", this.inGround, "crit", this.isCritical()); // Selenium - Combat Loggers
+         super.t_();
+         if (this.lastPitch == 0.0F && this.lastYaw == 0.0F) {
+             float f = MathHelper.sqrt(this.motX * this.motX + this.motZ * this.motZ);
+diff --git a/src/main/java/net/minecraft/server/EntityFishingHook.java b/src/main/java/net/minecraft/server/EntityFishingHook.java
+index 6eca198f9..6a1ac10b1 100644
+--- a/src/main/java/net/minecraft/server/EntityFishingHook.java
++++ b/src/main/java/net/minecraft/server/EntityFishingHook.java
+@@ -89,6 +89,7 @@ public class EntityFishingHook extends Entity {
+     }
+ 
+     public void t_() {
++        com.moonlightpowered.selenium.debug.CombatLog.log("proj", "id", this.getId(), "type", EntityTypes.b(this), "owner", this.owner == null ? null : this.owner.getName(), "age", this.ticksLived, "pos", com.moonlightpowered.selenium.debug.CombatLog.v(this.locX, this.locY, this.locZ), "mot", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ), "hooked", this.hooked == null ? null : this.hooked.getName()); // Selenium - Combat Loggers
+         super.t_();
+         if (this.az > 0) {
+             double d0 = this.locX + (this.aA - this.locX) / (double) this.az;
+diff --git a/src/main/java/net/minecraft/server/EntityHuman.java b/src/main/java/net/minecraft/server/EntityHuman.java
+index 524ff60ad..0adaa823b 100644
+--- a/src/main/java/net/minecraft/server/EntityHuman.java
++++ b/src/main/java/net/minecraft/server/EntityHuman.java
+@@ -1008,6 +1008,7 @@ public abstract class EntityHuman extends EntityLiving {
+                     double d1 = entity.motY;
+                     double d2 = entity.motZ;
+                     boolean flag2 = entity.damageEntity(DamageSource.playerAttack(this), f);
++                    com.moonlightpowered.selenium.debug.CombatLog.log("attack", "a", this.getName(), "v", entity.getName(), "dmg", f, "base", (float) this.getAttributeInstance(GenericAttributes.ATTACK_DAMAGE).getValue(), "ench", f1, "crit", flag, "sprint", this.isSprinting(), "kbLevel", i, "hurt", flag2, "vMotPre", com.moonlightpowered.selenium.debug.CombatLog.v(d0, d1, d2), "vMotPost", com.moonlightpowered.selenium.debug.CombatLog.v(entity.motX, entity.motY, entity.motZ), "aMot", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ)); // Selenium - Combat Loggers
+ 
+                     if (flag2) {
+                         if (i > 0) {
+@@ -1048,6 +1049,7 @@ public abstract class EntityHuman extends EntityLiving {
+                             // CraftBukkit end
+                         }
+ 
++                        com.moonlightpowered.selenium.debug.CombatLog.log("attack_end", "a", this.getName(), "v", entity.getName(), "vMot", com.moonlightpowered.selenium.debug.CombatLog.v(entity.motX, entity.motY, entity.motZ), "aMot", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ), "aSprint", this.isSprinting()); // Selenium - Combat Loggers
+                         if (flag) {
+                             this.b(entity);
+                         }
+@@ -1557,6 +1559,7 @@ public abstract class EntityHuman extends EntityLiving {
+     public void applyExhaustion(float f) {
+         if (!this.abilities.isInvulnerable) {
+             if (!this.world.isClientSide) {
++                com.moonlightpowered.selenium.debug.CombatLog.log("exh", "p", this.getName(), "amount", f, "reason", new Throwable().getStackTrace()[1].getClassName() + "#" + new Throwable().getStackTrace()[1].getMethodName()); // Selenium - Combat Loggers
+                 this.foodData.a(f);
+             }
+ 
+diff --git a/src/main/java/net/minecraft/server/EntityLiving.java b/src/main/java/net/minecraft/server/EntityLiving.java
+index 32752dfad..42c210207 100644
+--- a/src/main/java/net/minecraft/server/EntityLiving.java
++++ b/src/main/java/net/minecraft/server/EntityLiving.java
+@@ -729,6 +729,7 @@ public abstract class EntityLiving extends Entity {
+                 this.aB = 1.5F;
+                 boolean flag = true;
+ 
++                com.moonlightpowered.selenium.debug.CombatLog.log("dmgwin", "e", this.getName(), "src", damagesource.translationIndex, "att", damagesource.getEntity() == null ? null : damagesource.getEntity().getName(), "dmg", f, "lastDmg", this.lastDamage, "ndt", this.noDamageTicks, "inWindow", (float) this.noDamageTicks > (float) this.maxNoDamageTicks / 2.0F); // Selenium - Combat Loggers
+                 if ((float) this.noDamageTicks > (float) this.maxNoDamageTicks / 2.0F) {
+                     if (f <= this.lastDamage) {
+                         this.forceExplosionKnockback = true; // CraftBukkit - SPIGOT-949 - for vanilla consistency, cooldown does not prevent explosion knockback
+@@ -895,6 +896,8 @@ public abstract class EntityLiving extends Entity {
+     protected void dropEquipment(boolean flag, int i) {}
+ 
+     public void a(Entity entity, float f, double d0, double d1) {
++        final double[] selenium$before = com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ); // Selenium - Combat Loggers
++        try { // Selenium - Combat Loggers
+         if (this.random.nextDouble() >= this.getAttributeInstance(GenericAttributes.c).getValue()) {
+             this.ai = true;
+             // PandaSpigot start - Configurable knockback
+@@ -916,6 +919,11 @@ public abstract class EntityLiving extends Entity {
+             // PandaSpigot end
+ 
+         }
++        // Selenium start - Combat Loggers
++        } finally {
++            com.moonlightpowered.selenium.debug.CombatLog.log("kb", "e", this.getName(), "att", entity == null ? null : entity.getName(), "src", null, "power", com.moonlightpowered.selenium.debug.CombatLog.v(f, 0, 0), "dir", com.moonlightpowered.selenium.debug.CombatLog.v(d0, 0, d1), "og", this.onGround, "before", selenium$before, "after", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ));
++        }
++        // Selenium end - Combat Loggers
+     }
+ 
+     protected String bo() {
+@@ -1133,6 +1141,7 @@ public abstract class EntityLiving extends Entity {
+             }
+ 
+             absorptionModifier = (float) -event.getDamage(DamageModifier.ABSORPTION);
++            com.moonlightpowered.selenium.debug.CombatLog.log("hurt", "e", this.getName(), "src", damagesource.translationIndex, "att", damagesource.getEntity() == null ? null : damagesource.getEntity().getName(), "raw", event.getDamage(), "final", f, "block", event.getDamage(DamageModifier.BLOCKING), "armor", event.getDamage(DamageModifier.ARMOR), "magic", event.getDamage(DamageModifier.MAGIC), "res", event.getDamage(DamageModifier.RESISTANCE), "absorb", absorptionModifier, "hpBefore", this.getHealth()); // Selenium - Combat Loggers
+             this.setAbsorptionHearts(Math.max(this.getAbsorptionHearts() - absorptionModifier, 0.0F));
+             if (f != 0.0F) {
+                 if (human) {
+diff --git a/src/main/java/net/minecraft/server/EntityPlayer.java b/src/main/java/net/minecraft/server/EntityPlayer.java
+index d50ca2f42..c35d033f6 100644
+--- a/src/main/java/net/minecraft/server/EntityPlayer.java
++++ b/src/main/java/net/minecraft/server/EntityPlayer.java
+@@ -200,6 +200,24 @@ public class EntityPlayer extends EntityHuman implements ICrafting {
+     private double baseY = 0.0;
+     private boolean baseYSet = false;
+     public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("E");
++    // Selenium start - Combat Loggers
++    private void selenium$combatLogTick() {
++        if (!com.moonlightpowered.selenium.debug.CombatLog.enabled) return;
++        java.util.List<String> effects = new java.util.ArrayList<String>();
++        for (MobEffect effect : this.getEffects()) {
++            effects.add(MobEffectList.byId[effect.getEffectId()].a() + "/" + effect.getAmplifier() + "/" + effect.getDuration());
++        }
++        com.moonlightpowered.selenium.debug.CombatLog.log("tick", "p", this.getName(), "gt", this.world.getTime(),
++            "pos", com.moonlightpowered.selenium.debug.CombatLog.v(this.locX, this.locY, this.locZ), "mot", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ),
++            "rot", com.moonlightpowered.selenium.debug.CombatLog.v(this.yaw, this.pitch, 0), "og", this.onGround,
++            "hp", this.getHealth(), "abs", this.getAbsorptionHearts(),
++            "food", this.foodData.foodLevel, "sat", this.foodData.saturationLevel, "exh", this.foodData.exhaustionLevel,
++            "ndt", this.noDamageTicks, "lastDmg", this.lastDamage, "hurtTime", this.hurtTicks, "fall", (double) this.fallDistance,
++            "fire", this.fireTicks, "sprint", this.isSprinting(), "sneak", this.isSneaking(),
++            "using", this.bS(), "blocking", this.isBlocking(), "slot", this.inventory.itemInHandIndex,
++            "eff", effects.toArray());
++    }
++    // Selenium end - Combat Loggers
+     public void t_() {
+         // CraftBukkit start
+         if (this.joining) {
+@@ -224,6 +242,7 @@ public class EntityPlayer extends EntityHuman implements ICrafting {
+             this.baseY = 0.0;
+             this.baseYSet = false;
+         }
++        this.selenium$combatLogTick(); // Selenium - Combat Loggers
+         this.playerInteractManager.a();
+         --this.invulnerableTicks;
+         if (this.noDamageTicks > 0) {
+@@ -971,16 +990,19 @@ public class EntityPlayer extends EntityHuman implements ICrafting {
+ 
+     protected void a(MobEffect mobeffect) {
+         super.a(mobeffect);
++        com.moonlightpowered.selenium.debug.CombatLog.log("eff_add", "p", this.getName(), "id", MobEffectList.byId[mobeffect.getEffectId()].a(), "amp", mobeffect.getAmplifier(), "dur", mobeffect.getDuration()); // Selenium - Combat Loggers
+         this.playerConnection.sendPacket(new PacketPlayOutEntityEffect(this.getId(), mobeffect));
+     }
+ 
+     protected void a(MobEffect mobeffect, boolean flag) {
+         super.a(mobeffect, flag);
++        com.moonlightpowered.selenium.debug.CombatLog.log("eff_upd", "p", this.getName(), "id", MobEffectList.byId[mobeffect.getEffectId()].a(), "amp", mobeffect.getAmplifier(), "dur", mobeffect.getDuration()); // Selenium - Combat Loggers
+         this.playerConnection.sendPacket(new PacketPlayOutEntityEffect(this.getId(), mobeffect));
+     }
+ 
+     protected void b(MobEffect mobeffect) {
+         super.b(mobeffect);
++        com.moonlightpowered.selenium.debug.CombatLog.log("eff_rem", "p", this.getName(), "id", MobEffectList.byId[mobeffect.getEffectId()].a(), "amp", mobeffect.getAmplifier(), "dur", mobeffect.getDuration()); // Selenium - Combat Loggers
+         this.playerConnection.sendPacket(new PacketPlayOutRemoveEntityEffect(this.getId(), mobeffect));
+     }
+ 
+diff --git a/src/main/java/net/minecraft/server/EntityProjectile.java b/src/main/java/net/minecraft/server/EntityProjectile.java
+index fba0c18c6..c65aa548f 100644
+--- a/src/main/java/net/minecraft/server/EntityProjectile.java
++++ b/src/main/java/net/minecraft/server/EntityProjectile.java
+@@ -79,6 +79,7 @@ public abstract class EntityProjectile extends Entity implements IProjectile {
+     }
+ 
+     public void t_() {
++        com.moonlightpowered.selenium.debug.CombatLog.log("proj", "id", this.getId(), "type", EntityTypes.b(this), "owner", this.getShooter() == null ? null : this.getShooter().getName(), "age", this.ticksLived, "pos", com.moonlightpowered.selenium.debug.CombatLog.v(this.locX, this.locY, this.locZ), "mot", com.moonlightpowered.selenium.debug.CombatLog.v(this.motX, this.motY, this.motZ)); // Selenium - Combat Loggers
+         this.P = this.locX;
+         this.Q = this.locY;
+         this.R = this.locZ;
+diff --git a/src/main/java/net/minecraft/server/PacketPlayOutEntityVelocity.java b/src/main/java/net/minecraft/server/PacketPlayOutEntityVelocity.java
+index 9aaf727d4..a05968cc2 100644
+--- a/src/main/java/net/minecraft/server/PacketPlayOutEntityVelocity.java
++++ b/src/main/java/net/minecraft/server/PacketPlayOutEntityVelocity.java
+@@ -11,6 +11,13 @@ public class PacketPlayOutEntityVelocity implements Packet<PacketListenerPlayOut
+ 
+     public PacketPlayOutEntityVelocity() {}
+ 
++    // Selenium start - Combat Loggers
++    public int selenium$id() { return this.a; }
++    public int selenium$x() { return this.b; }
++    public int selenium$y() { return this.c; }
++    public int selenium$z() { return this.d; }
++    // Selenium end - Combat Loggers
++
+     public PacketPlayOutEntityVelocity(Entity entity) {
+         this(entity.getId(), entity.motX, entity.motY, entity.motZ);
+     }
+diff --git a/src/main/java/net/minecraft/server/PacketPlayOutExplosion.java b/src/main/java/net/minecraft/server/PacketPlayOutExplosion.java
+index d89fcf210..aac83773a 100644
+--- a/src/main/java/net/minecraft/server/PacketPlayOutExplosion.java
++++ b/src/main/java/net/minecraft/server/PacketPlayOutExplosion.java
+@@ -17,6 +17,8 @@ public class PacketPlayOutExplosion implements Packet<PacketListenerPlayOut> {
+ 
+     public PacketPlayOutExplosion() {}
+ 
++    public double[] selenium$knockback() { return new double[] {this.f, this.g, this.h}; } // Selenium - Combat Loggers
++
+     public PacketPlayOutExplosion(double d0, double d1, double d2, float f, List<BlockPosition> list, Vec3D vec3d) {
+         this.a = d0;
+         this.b = d1;
+diff --git a/src/main/java/net/minecraft/server/PlayerConnection.java b/src/main/java/net/minecraft/server/PlayerConnection.java
+index a4c9ee61c..143487100 100644
+--- a/src/main/java/net/minecraft/server/PlayerConnection.java
++++ b/src/main/java/net/minecraft/server/PlayerConnection.java
+@@ -538,6 +538,7 @@ public class PlayerConnection implements PacketListenerPlayIn, IUpdatePlayerList
+     }
+ 
+     private void internalTeleport(double d0, double d1, double d2, float f, float f1, Set set) {
++        com.moonlightpowered.selenium.debug.CombatLog.log("teleport", "p", this.player.getName(), "to", com.moonlightpowered.selenium.debug.CombatLog.v(d0, d1, d2), "rel", String.valueOf(set), "trace", new Throwable().getStackTrace()[1].toString() + " <- " + new Throwable().getStackTrace()[2].toString()); // Selenium - Combat Loggers
+         // PandaSpigot start - Smooth teleportation
+         if (this.player.world.pandaSpigotConfig.smoothTeleportation && set.isEmpty()) {
+             // if yaw & pitch are same, send a relative teleport
+@@ -917,6 +918,17 @@ public class PlayerConnection implements PacketListenerPlayIn, IUpdatePlayerList
+     }
+ 
+     public void sendPacket(final Packet packet) {
++        // Selenium start - Combat Loggers
++        if (com.moonlightpowered.selenium.debug.CombatLog.enabled) {
++            if (packet instanceof PacketPlayOutEntityVelocity && ((PacketPlayOutEntityVelocity) packet).selenium$id() == this.player.getId()) {
++                PacketPlayOutEntityVelocity v = (PacketPlayOutEntityVelocity) packet;
++                com.moonlightpowered.selenium.debug.CombatLog.log("vel", "p", this.player.getName(), "kind", "entity_velocity", "v", com.moonlightpowered.selenium.debug.CombatLog.v(v.selenium$x() / 8000.0D, v.selenium$y() / 8000.0D, v.selenium$z() / 8000.0D));
++            } else if (packet instanceof PacketPlayOutExplosion) {
++                PacketPlayOutExplosion e = (PacketPlayOutExplosion) packet;
++                com.moonlightpowered.selenium.debug.CombatLog.log("vel", "p", this.player.getName(), "kind", "explosion", "v", e.selenium$knockback());
++            }
++        }
++        // Selenium end - Combat Loggers
+         if (packet instanceof PacketPlayOutChat) {
+             PacketPlayOutChat packetplayoutchat = (PacketPlayOutChat) packet;
+             EntityHuman.EnumChatVisibility entityhuman_enumchatvisibility = this.player.getChatFlags();
+-- 
+2.56.0
+

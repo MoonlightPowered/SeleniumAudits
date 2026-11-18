@@ -1,0 +1,24 @@
+[16:25:04] [Server thread/INFO]: BotA lost connection: Disconnected
+[16:25:04] [Server thread/INFO]: System chat: BotA left the game
+[16:25:08] [User Authenticator #20/INFO]: UUID of player BotA is 13e3b252-b051-3f1a-a391-3130352f76b5
+[16:25:08] [Server thread/INFO]: System chat: BotA joined the game
+[16:25:08] [Server thread/INFO]: BotA[/127.0.0.1:60512] logged in with entity id 1247 at ([minecraft:overworld]0.5, 4.0, -30.5)
+[16:25:08] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:08] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:08] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:10] [Server thread/INFO]: BotA lost connection: Disconnected
+[16:25:10] [Server thread/INFO]: System chat: BotA left the game
+[16:25:14] [User Authenticator #21/INFO]: UUID of player BotA is 13e3b252-b051-3f1a-a391-3130352f76b5
+[16:25:14] [Server thread/INFO]: System chat: BotA joined the game
+[16:25:14] [Server thread/INFO]: BotA[/127.0.0.1:60518] logged in with entity id 1249 at ([minecraft:overworld]0.5, 4.0, -30.5)
+[16:25:14] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:14] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:14] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:16] [Server thread/INFO]: BotA lost connection: Disconnected
+[16:25:16] [Server thread/INFO]: System chat: BotA left the game
+[16:25:20] [User Authenticator #22/INFO]: UUID of player BotA is 13e3b252-b051-3f1a-a391-3130352f76b5
+[16:25:20] [Server thread/INFO]: System chat: BotA joined the game
+[16:25:20] [Server thread/INFO]: BotA[/127.0.0.1:49072] logged in with entity id 1251 at ([minecraft:overworld]0.5, 4.0, -30.5)
+[16:25:20] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:20] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
+[16:25:20] [Server thread/WARN]: BotA moved too quickly! 0.5,4.0,-30.5
