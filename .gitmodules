@@ -1,4 +1,21 @@
-
-[submodule "selenium"]
-path = selenium
-url = https://github.com/MoonlightPowered/Selenium.git
+[submodule "work/selenium"]
+	path = work/selenium
+	url = https://github.com/MoonlightPowered/Selenium.git
+[submodule "work/selenium-client"]
+	path = work/selenium-client
+	url = https://github.com/MoonlightPowered/SeleniumClient.git
+[submodule "work/selenium-extras"]
+	path = work/selenium-extras
+	url = https://github.com/MoonlightPowered/SeleniumExtras.git
+[submodule "references/pandaspigot"]
+	path = references/pandaspigot
+	url = https://github.com/hpfxd/PandaSpigot.git
+[submodule "references/viaversion"]
+	path = references/viaversion
+	url = https://github.com/ViaVersion/ViaVersion.git
+[submodule "references/viabackwards"]
+	path = references/viabackwards
+	url = https://github.com/ViaVersion/ViaBackwards.git
+[submodule "references/viarewind"]
+	path = references/viarewind
+	url = https://github.com/ViaVersion/ViaRewind.git
