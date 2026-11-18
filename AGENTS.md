@@ -61,4 +61,8 @@ what other useful information the next agent can make use to complete the audit.
 This file can be overridden with new information should the audit take more than two sessions. \
 Once an audit is concluded, you can prompt the user to remove the handoff notes.
 
+## Considerations
+
+Logs are free to have any size while conducting the audit, however, before commiting logs, trim all that are too big
+to not be heavier than 5MB.
 
