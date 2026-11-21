@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:06:12 -0500
+Subject: [PATCH] Skip Disconnected Connections In Player Tick
+
+Paper's connection loop skips connections marked handleConnectionDisconnectOnNextTick
+(MC-307764); the player tick hook from Legacy Tickloop Ticking Order did not.
+
+diff --git a/net/minecraft/server/network/ServerConnectionListener.java b/net/minecraft/server/network/ServerConnectionListener.java
+index cdbb83543bd5bf003e8b3d1022716491c5048abb..8721fa9e2e2e111cbbc9fd3436548da2b9f2bebf 100644
+--- a/net/minecraft/server/network/ServerConnectionListener.java
++++ b/net/minecraft/server/network/ServerConnectionListener.java
+@@ -298,6 +298,7 @@ public class ServerConnectionListener {
+                 Connection connection = iterator.next();
+                 if (!connection.isConnecting()) {
+                     if (connection.isConnected()) {
++                        if (connection.handleConnectionDisconnectOnNextTick) continue; // Selenium - same skip as Paper's connection loop (MC-307764)
+                         try {
+                             connection.selenium$tickPlayerConnections();
+                         } catch (Exception e) {

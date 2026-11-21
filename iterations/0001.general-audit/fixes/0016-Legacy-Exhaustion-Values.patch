@@ -1,0 +1,114 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 13:55:44 -0500
+Subject: [PATCH] Legacy Exhaustion Values
+
+Attack, damage, jump, sprint-jump, walking, sprinting, swimming and Hunger effect
+exhaustion come from the combat profile instead of spigot.yml and hard-coded values.
+Legacy defaults are the 1.8 constants (0.3, x3, 0.2, 0.8, 0.01, 0.1, 0.015, 0.025),
+modern defaults are Paper's (0.1, x1, 0.05, 0.2, 0, 0.1, 0.01, 0.005).
+
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 6e196b34119a8f1749dea5954be6829de8c7f26f..2f916fc07faddb76c5014fe91cffa859fb5a8810 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -2073,19 +2073,19 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+                 int distance = Math.round((float)Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F);
+                 if (distance > 0) {
+                     this.awardStat(Stats.SWIM_ONE_CM, distance);
+-                    this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SWIM); // CraftBukkit - EntityExhaustionEvent // Spigot
++                    this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().swimExhaustion() * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SWIM); // CraftBukkit - EntityExhaustionEvent // Spigot // Selenium
+                 }
+             } else if (this.isEyeInFluid(FluidTags.WATER)) {
+                 int distance = Math.round((float)Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F);
+                 if (distance > 0) {
+                     this.awardStat(Stats.WALK_UNDER_WATER_ONE_CM, distance);
+-                    this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_UNDERWATER); // CraftBukkit - EntityExhaustionEvent // Spigot
++                    this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().swimExhaustion() * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_UNDERWATER); // CraftBukkit - EntityExhaustionEvent // Spigot // Selenium
+                 }
+             } else if (this.isInWater()) {
+                 int horizontalDistance = Math.round((float)Math.sqrt(dx * dx + dz * dz) * 100.0F);
+                 if (horizontalDistance > 0) {
+                     this.awardStat(Stats.WALK_ON_WATER_ONE_CM, horizontalDistance);
+-                    this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_ON_WATER); // CraftBukkit - EntityExhaustionEvent // Spigot
++                    this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().swimExhaustion() * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_ON_WATER); // CraftBukkit - EntityExhaustionEvent // Spigot // Selenium
+                 }
+             } else if (this.onClimbable()) {
+                 if (dy > 0.0) {
+@@ -2096,13 +2096,13 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+                 if (horizontalDistance > 0) {
+                     if (this.isSprinting()) {
+                         this.awardStat(Stats.SPRINT_ONE_CM, horizontalDistance);
+-                        this.causeFoodExhaustion(this.level().spigotConfig.sprintMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot
++                        this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().sprintExhaustion() * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot // Selenium
+                     } else if (this.isCrouching()) {
+                         this.awardStat(Stats.CROUCH_ONE_CM, horizontalDistance);
+-                        this.causeFoodExhaustion(this.level().spigotConfig.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.CROUCH); // CraftBukkit - EntityExhaustionEvent // Spigot
++                        this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().walkExhaustion() * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.CROUCH); // CraftBukkit - EntityExhaustionEvent // Spigot // Selenium
+                     } else {
+                         this.awardStat(Stats.WALK_ONE_CM, horizontalDistance);
+-                        this.causeFoodExhaustion(this.level().spigotConfig.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK); // CraftBukkit - EntityExhaustionEvent // Spigot
++                        this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().walkExhaustion() * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK); // CraftBukkit - EntityExhaustionEvent // Spigot // Selenium
+                     }
+                 }
+             } else if (this.isFallFlying()) {
+@@ -2181,9 +2181,9 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         super.jumpFromGround();
+         this.awardStat(Stats.JUMP);
+         if (this.isSprinting()) {
+-            this.causeFoodExhaustion(this.level().spigotConfig.jumpSprintExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP_SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
++            this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().sprintJumpExhaustion(), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP_SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value // Selenium
+         } else {
+-            this.causeFoodExhaustion(this.level().spigotConfig.jumpWalkExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
++            this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().jumpExhaustion(), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value // Selenium
+         }
+     }
+ 
+diff --git a/net/minecraft/world/effect/HungerMobEffect.java b/net/minecraft/world/effect/HungerMobEffect.java
+index 458b17a2dc096eb57fbe7ca20c8b9a2527219511..7ed29e756b19f0a7edaf5ed56ad78ac8bdeb1d76 100644
+--- a/net/minecraft/world/effect/HungerMobEffect.java
++++ b/net/minecraft/world/effect/HungerMobEffect.java
+@@ -12,7 +12,7 @@ class HungerMobEffect extends MobEffect {
+     @Override
+     public boolean applyEffectTick(final ServerLevel serverLevel, final LivingEntity mob, final int amplification) {
+         if (mob instanceof Player player) {
+-            player.causeFoodExhaustion(0.005F * (amplification + 1), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.HUNGER_EFFECT); // CraftBukkit - EntityExhaustionEvent
++            player.causeFoodExhaustion(player.getBukkitEntity().getCombatProfile().hungerEffectExhaustion() * (amplification + 1), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.HUNGER_EFFECT); // CraftBukkit - EntityExhaustionEvent // Selenium
+         }
+ 
+         return true;
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index c2a979f9b16a8133d1425aa092da6c5673e4a981..309964c04179234f43abc9538f29625bd3c1541c 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -2604,7 +2604,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             if (dmg > 0.0F || !human) {
+                 if (human) {
+                     // PAIL: Be sure to drag all this code from the Player subclass each update.
+-                    ((net.minecraft.world.entity.player.Player)this).causeFoodExhaustion(source.getFoodExhaustion(), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.DAMAGED); // CraftBukkit - EntityExhaustionEvent
++                    ((net.minecraft.world.entity.player.Player)this).causeFoodExhaustion(source.getFoodExhaustion() * ((net.minecraft.world.entity.player.Player)this).getBukkitEntity().getCombatProfile().damageExhaustionMultiplier() /* Selenium */, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.DAMAGED); // CraftBukkit - EntityExhaustionEvent
+                     if (dmg < 3.4028235E37F) {
+                         ((net.minecraft.world.entity.player.Player)this).awardStat(Stats.DAMAGE_TAKEN, Math.round(dmg * 10.0F));
+                     }
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index bd50a94eb5a8c977967e5223e721ce39a4c5616e..09a7463fc932050e66296679e5d4ea882c9b96df 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1085,7 +1085,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+                         this.setLastHurtMob(entity);
+                         this.itemAttackInteraction(entity, attackingItemStack, damageSource, true);
+                         this.damageStatsAndHearts(entity, oldLivingEntityHealth);
+-                        this.causeFoodExhaustion(this.level().spigotConfig.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
++                        this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().attackExhaustion(), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value // Selenium
+                     } else {
+                         if (this.getBukkitEntity().getCombatProfile().playsAttackSounds()) // Selenium
+                         this.playServerSideSound(SoundEvents.PLAYER_ATTACK_NODAMAGE);
+@@ -1405,7 +1405,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+         this.setLastHurtMob(target);
+         this.itemAttackInteraction(target, weaponItem, damageSource, wasHurt);
+         this.damageStatsAndHearts(target, oldLivingEntityHealth);
+-        this.causeFoodExhaustion(this.level().spigotConfig.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
++        this.causeFoodExhaustion(this.getBukkitEntity().getCombatProfile().attackExhaustion(), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value // Selenium
+         return true;
+     }
+ 

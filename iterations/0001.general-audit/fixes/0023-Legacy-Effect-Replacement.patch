@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:00:40 -0500
+Subject: [PATCH] Legacy Effect Replacement
+
+1.8 replaced a weaker effect with a stronger one and forgot it; modern effects keep the
+weaker one hidden and restore it when the stronger one ends (Strength II over Strength
+I comes back as Strength I). When the combat profile value allowsHiddenEffects is off
+(legacy), no hidden effect is kept.
+
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 309964c04179234f43abc9538f29625bd3c1541c..0394014d3f4fc2747b87a1e719138f2152cef60d 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -1186,6 +1186,8 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             override = new MobEffectInstance(effect).update(newEffect);
+             addAsHiddenEffect = effect.getAmplifier() > newEffect.getAmplifier() && effect.isShorterDurationThan(newEffect);
+         }
++        final boolean selenium$hiddenEffects = this.getBukkitEntity().getCombatProfile().allowsHiddenEffects(); // Selenium
++        if (!selenium$hiddenEffects) addAsHiddenEffect = false; // Selenium - 1.8 ignored a weaker effect instead of remembering it
+ 
+         if (fireEvent) {
+             EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, effect, newEffect, source, cause, null, override);
+@@ -1202,6 +1204,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             newEffect.onEffectAdded(this);
+         } else if (override) { // Paper - Don't fire sync event during generation
+             effect.update(newEffect); // Paper
++            if (!selenium$hiddenEffects) effect.hiddenEffect = null; // Selenium - 1.8 replaced the weaker effect
+             this.onEffectUpdated(effect, true, source);
+             changed = true;
+             // Paper start - Properly update hidden effects

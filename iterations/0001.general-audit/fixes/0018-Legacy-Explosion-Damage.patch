@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 13:57:03 -0500
+Subject: [PATCH] Legacy Explosion Damage
+
+1.8 computed explosion damage as (int)((d*d + d) / 2 * 8 * doubleRadius + 1); the
+modern formula uses 7 and keeps the fraction. Controlled by the combat profile value
+usesLegacyExplosionDamage of the damaged entity (fallback profile for non-living
+entities).
+
+diff --git a/net/minecraft/world/level/ExplosionDamageCalculator.java b/net/minecraft/world/level/ExplosionDamageCalculator.java
+index fc9f57a850923ce9d0f0dbd1f7e5ad376a89bfca..382a2ac832589a11112fc5b44585327a860e5cab 100644
+--- a/net/minecraft/world/level/ExplosionDamageCalculator.java
++++ b/net/minecraft/world/level/ExplosionDamageCalculator.java
+@@ -33,6 +33,14 @@ public class ExplosionDamageCalculator {
+         Vec3 center = explosion.center();
+         double dist = Math.sqrt(entity.distanceToSqr(center)) / doubleRadius;
+         double pow = (1.0 - dist) * exposure;
++        // Selenium start - 1.8 used a factor of 8 and truncated the result
++        final com.moonlightpowered.selenium.combat.CombatProfile selenium$profile = entity instanceof net.minecraft.world.entity.LivingEntity selenium$living
++            ? selenium$living.getBukkitEntity().getCombatProfile()
++            : com.moonlightpowered.selenium.combat.CombatProfileLifecycle.fallbackProfile();
++        if (selenium$profile.usesLegacyExplosionDamage()) {
++            return (float)(int)((pow * pow + pow) / 2.0 * 8.0 * doubleRadius + 1.0);
++        }
++        // Selenium end
+         return (float)((pow * pow + pow) / 2.0 * 7.0 * doubleRadius + 1.0);
+     }
+ }

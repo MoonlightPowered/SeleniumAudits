@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:04:41 -0500
+Subject: [PATCH] Keep Fall Distance On Upward Moves
+
+Modern servers reset the fall distance whenever a move packet goes up; 1.8 only reset
+it on landing, in water and on ladders, so a fall that briefly went up (knockback
+during a fall) kept counting. Part of usesLegacyFallDamage.
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index f9c73cd220e5063f20d22ea599a5f8085caf14c5..7a977b291c6a7ecd2fb4d258557b485d91a51d38 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -1779,7 +1779,7 @@ public class ServerGamePacketListenerImpl
+                     this.player.setOnGroundWithMovement(isOnGround, horizontalCollision, clientDeltaMovement);
+                     this.player.doCheckFallDamage(clientDeltaMovement.x, clientDeltaMovement.y, clientDeltaMovement.z, isOnGround);
+                     this.handlePlayerKnownMovement(clientDeltaMovement);
+-                    if (movedUpwards) {
++                    if (movedUpwards && !this.player.getBukkitEntity().getCombatProfile().usesLegacyFallDamage()) { // Selenium - 1.8 only reset on landing, water and ladders
+                         this.player.resetFallDistance();
+                     }
+ 

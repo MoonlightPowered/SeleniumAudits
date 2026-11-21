@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:03:08 -0500
+Subject: [PATCH] Legacy Fall Damage
+
+1.8 applied fall damage on landing with the distance accumulated before the landing
+move and rounded it up (ceil(fallDistance - 3)); modern adds the landing move first and
+rounds down. A 23 block drop dealt 19 on 1.8 and 20 here, a 4.5 block drop 2 vs 1.
+Controlled by the combat profile value usesLegacyFallDamage, players only.
+
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index f4ca425cf44201a746d2ee42e4f8545e24740d1e..b7de3dadad58b5d12a2fbd4bc7e57882fbb2a177 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -2116,7 +2116,8 @@ public abstract class Entity
+     }
+ 
+     protected void checkFallDamage(final double ya, final boolean onGround, final BlockState onState, final BlockPos pos) {
+-        if (!this.isInWater() && ya < 0.0) {
++        final boolean selenium$legacy = onGround && this instanceof net.minecraft.world.entity.player.Player selenium$player && selenium$player.getBukkitEntity().getCombatProfile().usesLegacyFallDamage(); // Selenium - 1.8 did not count the landing move
++        if (!this.isInWater() && ya < 0.0 && !selenium$legacy) { // Selenium
+             this.fallDistance -= (float)ya;
+         }
+ 
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 0f961eff56b62e84069b107fcfb4d370492999e1..ecd3c32ebb31dc032f237e9231a0c21920540e2d 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -2364,6 +2364,11 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         }
+ 
+         double baseDamage = this.calculateFallPower(fallDistance);
++        // Selenium start - 1.8 rounded fall damage up
++        if (this instanceof net.minecraft.world.entity.player.Player && this.getBukkitEntity().getCombatProfile().usesLegacyFallDamage()) {
++            return Mth.ceil((fallDistance - this.getAttributeValue(Attributes.SAFE_FALL_DISTANCE)) * damageModifier * this.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER));
++        }
++        // Selenium end
+         return Mth.floor(baseDamage * damageModifier * this.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER));
+     }
+ 

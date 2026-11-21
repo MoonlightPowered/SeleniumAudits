@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:01:54 -0500
+Subject: [PATCH] Legacy Fishing Rod Hooking
+
+1.8 only hooked an entity when the rod's 0 damage hit was accepted, so inside the
+invulnerability window the hook flew on, and reeling in any hooked entity cost 3
+durability. Modern hooks attach unconditionally and cost 5 for non-item entities.
+Controlled by the owner's combat profile value usesLegacyFishingRod.
+
+diff --git a/net/minecraft/world/entity/projectile/FishingHook.java b/net/minecraft/world/entity/projectile/FishingHook.java
+index 3daaa1eca402018dd94605cbc11799e67dc76612..ce5946d94f147b64c7bc23dc387bc1de7c0a532a 100644
+--- a/net/minecraft/world/entity/projectile/FishingHook.java
++++ b/net/minecraft/world/entity/projectile/FishingHook.java
+@@ -354,7 +354,8 @@ public class FishingHook extends Projectile {
+     protected void onHitEntity(final EntityHitResult hitResult) {
+         super.onHitEntity(hitResult);
+         if (!this.level().isClientSide()) {
+-            hitResult.getEntity().hurtServer((ServerLevel) this.level(), this.damageSources().thrown(this, this.getPlayerOwner()), 0.0F); // Selenium - Fishing rod knockback
++            final boolean selenium$accepted = hitResult.getEntity().hurtServer((ServerLevel) this.level(), this.damageSources().thrown(this, this.getPlayerOwner()), 0.0F); // Selenium - Fishing rod knockback
++            if (!selenium$accepted && this.getPlayerOwner() != null && this.getPlayerOwner().getBukkitEntity().getCombatProfile().usesLegacyFishingRod()) return; // Selenium - 1.8 only hooked on an accepted hit
+             this.setHookedEntity(hitResult.getEntity());
+         }
+     }
+@@ -569,7 +570,7 @@ public class FishingHook extends Projectile {
+                 this.pullEntity(this.hookedIn);
+                 CriteriaTriggers.FISHING_ROD_HOOKED.trigger((ServerPlayer)owner, rod, this, Collections.emptyList());
+                 this.level().broadcastEntityEvent(this, EntityEvent.FISHING_ROD_REEL_IN);
+-                dmg = this.hookedIn instanceof ItemEntity ? 3 : 5;
++                dmg = this.hookedIn instanceof ItemEntity || owner.getBukkitEntity().getCombatProfile().usesLegacyFishingRod() ? 3 : 5; // Selenium - 1.8 charged 3 for every hooked entity
+                 } // Paper - re-check to see if there is a hooked entity
+             } else if (this.nibble > 0) {
+                 LootParams params = new LootParams.Builder((ServerLevel)this.level())

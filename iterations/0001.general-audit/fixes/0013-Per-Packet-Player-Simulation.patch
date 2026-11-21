@@ -1,0 +1,108 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Wed, 11 Nov 2026 00:27:24 -0500
+Subject: [PATCH] Per-Packet Player Simulation
+
+Audit finding #3 (docs/1.8-parity-audit.md, corrected by docs/1.8-parity-test-report.md).
+Replaces the first version of this patch, which kept a separate legacy motion vector based on the wrong
+premise that modern servers don't simulate players (backup: docs/patches/backup/0017-Legacy-Server-Side-Player-Motion.patch).
+
+Both versions simulate the player's motion on the server (gravity, drag, friction, jumps), and 1.8 knockback
+halves that motion. They differ in *when* it's simulated:
+
+PaperSpigot 1.8.8:
+  - net.minecraft.server.PlayerConnection#a(PacketPlayInFlying) (PlayerConnection.java:319, 349, 385) runs
+    EntityPlayer#l() -> super.t_() (EntityPlayer.java:291-293), the living entity tick including
+    EntityLiving#g(float, float) (EntityLiving.java:1322-1425), once per movement packet,
+  - and only then checks the jump, EntityLiving#bF() (PlayerConnection.java:407-408).
+
+Paper 26.3:
+  - net.minecraft.world.entity.player.Player#getMoveSimulationType (Player.java:1440) is AUTHORITATIVE_SIDE_AND_SERVER,
+    so LivingEntity#aiStep runs travel() for server players, once per server tick from ServerPlayer#doTick.
+  - the jump is applied by ServerGamePacketListenerImpl#handlePlayerPositionChange (ServerGamePacketListenerImpl.java:1631),
+    when the movement packet arrives.
+
+  The phase between jump, gravity steps and a hit differs, so airborne victims fall at a different server-side speed
+  when hit. Measured (vertical knockback, hit 5 / 8 ticks after a jump): PaperSpigot 0.4000 / 0.3224, Paper 26.3
+  0.3608 / 0.2479. Grounded hits already match (0.3608).
+
+Changes:
+  - LivingEntity#selenium$travelsInTick (default true) gates travel() in LivingEntity#aiStep (LivingEntity.java:3843).
+  - ServerPlayer overrides it with false and runs the same travel() from ServerPlayer#selenium$simulateMovement
+    (ServerPlayer.java:2950),
+  - called by ServerGamePacketListenerImpl#handleMovePlayer for every non-teleport movement packet, before the
+    position change and its jump check (ServerGamePacketListenerImpl.java:1498).
+  The simulation itself (vanilla travel) is unchanged. As in 1.8, a client that sends no movement packets isn't
+  simulated, and one catching up after lag is simulated once per packet.
+
+The knockback formulas keep reading LivingEntity#getDeltaMovement, which now holds the 1.8-phased motion.
+
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 3a436041a1102bb0af9558e68fcabbd9835d973d..6e196b34119a8f1749dea5954be6829de8c7f26f 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -2950,6 +2950,23 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         return this.raidOmenPosition;
+     }
+ 
++    // Selenium start - Per-packet player simulation
++    @Override
++    protected boolean selenium$travelsInTick() {
++        return false;
++    }
++
++    /**
++     * 1.8 ran the movement part of the player's entity tick (EntityPlayer#l()) once per movement packet, before the
++     * jump check, instead of once per server tick. Called from ServerGamePacketListenerImpl#handleMovePlayer.
++     */
++    public void selenium$simulateMovement() {
++        if (!this.isPassenger() && this.getControllingPassenger() == null && this.canSimulateMovement() && this.isEffectiveAi()) {
++            this.travel(new Vec3(this.xxa, this.yya, this.zza));
++        }
++    }
++    // Selenium end - Per-packet player simulation
++
+     @Override
+     public Vec3 getKnownMovement() {
+         Entity vehicle = this.getVehicle();
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 3c9851b68bb88124cd833e097bb130b7c58784e6..e92d722e13da996357a9226d0498195471a7bbfe 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -1495,6 +1495,7 @@ public class ServerGamePacketListenerImpl
+                     if (this.updateAwaitingTeleport()) {
+                         this.player.absSnapRotationTo(Mth.wrapDegrees(requestedYRot), Mth.wrapDegrees(requestedXRot));
+                     } else {
++                        this.player.selenium$simulateMovement(); // Selenium - Per-packet player simulation
+                         this.handlePlayerPositionChange(
+                             packet.getX(this.player.getX()),
+                             packet.getY(this.player.getY()),
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 8080e4b23d30e366a7314d0ed8cd7a8934680aaa..b0a8058b630222980de5aec9fd3d866fa28337b4 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -2135,6 +2135,15 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         }
+     }
+ 
++    // Selenium start - Per-packet player simulation
++    /**
++     * Whether the movement simulation runs as part of the entity tick. Server players simulate once per movement packet instead
++     */
++    protected boolean selenium$travelsInTick() {
++        return true;
++    }
++    // Selenium end - Per-packet player simulation
++
+     public void knockback(final double power, final double xd, final double zd, final DamageSource source, final float damage) {
+         // Selenium start
+         this.selenium$knockback(power, power, xd, zd, source, damage);
+@@ -3837,7 +3846,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+ 
+         if (this.getControllingPassenger() instanceof Player controller && this.isAlive()) {
+             this.travelRidden(controller, input);
+-        } else if (this.canSimulateMovement() && this.isEffectiveAi()) {
++        } else if (this.canSimulateMovement() && this.isEffectiveAi() && this.selenium$travelsInTick()) { // Selenium - Per-packet player simulation
+             this.travel(input);
+         }
+ 

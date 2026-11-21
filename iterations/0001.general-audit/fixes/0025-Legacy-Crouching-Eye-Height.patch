@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:02:21 -0500
+Subject: [PATCH] Legacy Crouching Eye Height
+
+1.8 lowered the eyes of a sneaking player by 0.08 (1.54); modern crouching uses 1.27,
+so projectiles thrown or shot while sneaking started 0.27 lower. When the combat
+profile value usesLegacyCrouchingEyeHeight is on, crouching players keep the 1.5 block
+box with a 1.54 eye height.
+
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index 09a7463fc932050e66296679e5d4ea882c9b96df..fa5e38ef25c30cb48586039845db3c3a588da832 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -232,6 +232,18 @@ public abstract class Player extends Avatar implements ContainerUser {
+             .add(Attributes.WAYPOINT_RECEIVE_RANGE, 6.0E7);
+     }
+ 
++    // Selenium start - 1.8 lowered the eyes by 0.08 while sneaking (1.54), modern crouching uses 1.27
++    private static final net.minecraft.world.entity.EntityDimensions SELENIUM$LEGACY_CROUCHING = POSES.get(Pose.CROUCHING).withEyeHeight(1.54F);
++
++    @Override
++    public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(final Pose pose) {
++        if (pose == Pose.CROUCHING && this.getBukkitEntity().getCombatProfile().usesLegacyCrouchingEyeHeight()) {
++            return SELENIUM$LEGACY_CROUCHING;
++        }
++        return super.getDefaultDimensions(pose);
++    }
++    // Selenium end
++
+     @Override
+     protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+         super.defineSynchedData(entityData);

@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 13:58:40 -0500
+Subject: [PATCH] Keep Velocity On Set Backs
+
+1.8 set backs (cancelled moves, moved wrongly, jump event) and plugin teleports kept
+the player's motion and sent no velocity, so the next hit still halved it and the
+client kept sliding. Modern teleports without delta flags zero the server motion and
+make ViaBackwards send a zero velocity. When the combat profile value
+teleportsKeepVelocity is on and the teleport sets no velocity of its own, the delta
+flags are added so the motion is kept.
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 4d44757b1773b59d8229c97f23f381e994d9931c..f9c73cd220e5063f20d22ea599a5f8085caf14c5 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -1642,7 +1642,8 @@ public class ServerGamePacketListenerImpl
+                         this.player.jumpFromGround();
+                     } else {
+                         from = event.getFrom();
+-                        this.internalTeleport(new PositionMoveRotation(org.bukkit.craftbukkit.util.CraftLocation.toVec3(from), Vec3.ZERO, from.getYaw(), from.getPitch()), Collections.emptySet());
++                        final PositionMoveRotation selenium$destination = new PositionMoveRotation(org.bukkit.craftbukkit.util.CraftLocation.toVec3(from), Vec3.ZERO, from.getYaw(), from.getPitch()); // Selenium
++                        this.internalTeleport(selenium$destination, this.selenium$keepVelocity(selenium$destination, Collections.emptySet())); // Selenium
+                         return;
+                     }
+                     // Paper end - Add PlayerJumpEvent
+@@ -1939,7 +1940,7 @@ public class ServerGamePacketListenerImpl
+         Location to = CraftLocation.toBukkit(absolutePosition.position(), this.player.level(), absolutePosition.yRot(), absolutePosition.xRot());
+         // SPIGOT-5171: Triggered on join
+         if (from.equals(to)) {
+-            this.internalTeleport(destination, relatives);
++            this.internalTeleport(destination, this.selenium$keepVelocity(destination, relatives)); // Selenium
+             return true; // CraftBukkit - Return event status
+         }
+ 
+@@ -1959,7 +1960,7 @@ public class ServerGamePacketListenerImpl
+             destination = new PositionMoveRotation(CraftLocation.toVec3(to), Vec3.ZERO, to.getYaw(), to.getPitch());
+         }
+ 
+-        this.internalTeleport(destination, relatives);
++        this.internalTeleport(destination, this.selenium$keepVelocity(destination, relatives)); // Selenium
+         return !event.isCancelled(); // CraftBukkit - Return event status
+     }
+ 
+@@ -1968,9 +1969,21 @@ public class ServerGamePacketListenerImpl
+     }
+ 
+     public void internalTeleport(double x, double y, double z, float yRot, float xRot) {
+-        this.internalTeleport(new PositionMoveRotation(new Vec3(x, y, z), Vec3.ZERO, yRot, xRot), Collections.emptySet());
++        final PositionMoveRotation selenium$destination = new PositionMoveRotation(new Vec3(x, y, z), Vec3.ZERO, yRot, xRot); // Selenium
++        this.internalTeleport(selenium$destination, this.selenium$keepVelocity(selenium$destination, Collections.emptySet())); // Selenium
+     }
+ 
++    // Selenium start - 1.8 set backs and plugin teleports kept the player's motion and sent no velocity to the client
++    private Set<Relative> selenium$keepVelocity(final PositionMoveRotation destination, final Set<Relative> relatives) {
++        if (!destination.deltaMovement().equals(Vec3.ZERO)
++            || relatives.contains(Relative.DELTA_X) || relatives.contains(Relative.DELTA_Y) || relatives.contains(Relative.DELTA_Z)
++            || !this.player.getBukkitEntity().getCombatProfile().teleportsKeepVelocity()) {
++            return relatives;
++        }
++        return Relative.union(relatives, java.util.EnumSet.of(Relative.DELTA_X, Relative.DELTA_Y, Relative.DELTA_Z));
++    }
++    // Selenium end
++
+     public void internalTeleport(PositionMoveRotation destination, Set<Relative> relatives) {
+         org.spigotmc.AsyncCatcher.catchOp("teleport"); // Paper
+         // Paper start - Prevent teleporting dead entities

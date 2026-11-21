@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:02:42 -0500
+Subject: [PATCH] Legacy Fluid Physics
+
+The server replays player movement and legacy knockback halves the replayed velocity.
+1.8 water used a 0.8 drag also while sprinting and subtracted 0.02 per tick; modern
+water uses 0.9 while sprinting, 0.005 gravity and none while sprinting. Shallow lava
+had no special rules in 1.8. Controlled by the combat profile value
+usesLegacyFluidPhysics, players only.
+
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 0394014d3f4fc2747b87a1e719138f2152cef60d..0f961eff56b62e84069b107fcfb4d370492999e1 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -3197,7 +3197,8 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+     }
+ 
+     protected void travelInWater(final Vec3 input, final double baseGravity, final boolean isFalling, final double oldY) {
+-        float slowDown = this.isSprinting() ? 0.9F : this.getWaterSlowDown();
++        final boolean selenium$legacy = this instanceof net.minecraft.world.entity.player.Player && this.getBukkitEntity().getCombatProfile().usesLegacyFluidPhysics(); // Selenium
++        float slowDown = this.isSprinting() && !selenium$legacy ? 0.9F : this.getWaterSlowDown(); // Selenium - 1.8 had no sprint drag
+         float speed = 0.02F;
+         float waterWalker = (float)this.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY);
+         if (!this.onGround()) {
+@@ -3221,6 +3222,13 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         }
+ 
+         movement = movement.multiply(slowDown, 0.8F, slowDown);
++        // Selenium start - 1.8 pulled down 0.02 per tick in water, also while sprinting
++        if (selenium$legacy) {
++            this.setDeltaMovement(baseGravity != 0.0 ? movement.add(0.0, -baseGravity / 4.0, 0.0) : movement);
++            this.jumpOutOfFluid(oldY);
++            return;
++        }
++        // Selenium end
+         this.setDeltaMovement(this.getFluidFallingAdjustedMovement(baseGravity, isFalling, movement));
+         this.jumpOutOfFluid(oldY);
+     }
+@@ -3232,7 +3240,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+     private void travelInLava(final Vec3 input, final double baseGravity, final boolean isFalling, final double oldY) {
+         this.moveRelative(0.02F, input);
+         this.move(MoverType.SELF, this.getDeltaMovement());
+-        if (this.isInShallowFluid(FluidTags.LAVA)) {
++        if (this.isInShallowFluid(FluidTags.LAVA) && !(this instanceof net.minecraft.world.entity.player.Player && this.getBukkitEntity().getCombatProfile().usesLegacyFluidPhysics())) { // Selenium - 1.8 had no shallow lava rules
+             this.setDeltaMovement(this.getDeltaMovement().multiply(0.5, 0.8F, 0.5));
+             Vec3 movement = this.getFluidFallingAdjustedMovement(baseGravity, isFalling, this.getDeltaMovement());
+             this.setDeltaMovement(movement);

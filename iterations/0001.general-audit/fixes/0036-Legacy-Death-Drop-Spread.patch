@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 17:01:54 -0500
+Subject: [PATCH] Legacy Death Drop Spread
+
+CraftBukkit 1.8 dropped death loot with CraftWorld#dropItemNaturally: the
+player's feet plus up to 0.35 blocks on every axis, kept inside the same block,
+the item's default motion and a 10 tick pickup delay. 26.3 throws the items
+from eye height minus 0.3 with up to 0.5 blocks/tick horizontally and a 40
+tick pickup delay.
+
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 442956dcec1ba7b180dc0662e83721716b2eca00..57bccadf19c9c6f72a146e033421b0e281fe52e4 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -1144,6 +1144,41 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         }
+     }
+     // Paper end - Expand PlayerDeathEvent API
++    // Selenium start - Legacy Death Drop Spread
++    private boolean selenium$droppingDeathLoot;
++
++    @Override
++    public @Nullable ItemEntity createItemStackToDrop(final ItemStack itemStack, final boolean randomly, final boolean thrownFromHand) {
++        if (!this.selenium$droppingDeathLoot || !randomly) {
++            return super.createItemStackToDrop(itemStack, randomly, thrownFromHand);
++        }
++        if (itemStack.isEmpty()) {
++            return null;
++        }
++        // CraftBukkit 1.8 dropped death loot with CraftWorld#dropItemNaturally: the player's feet plus up to 0.35 on every
++        // axis, kept inside the same block, the item's default motion (±0.1 horizontal, 0.2 up) and a 10 tick pickup delay
++        final net.minecraft.util.RandomSource random = this.level().getRandom();
++        final double x = selenium$withinBlock(this.getX(), random.nextFloat() * 0.7F - 0.35D);
++        final double y = selenium$withinBlock(this.getY(), random.nextFloat() * 0.7F - 0.35D);
++        final double z = selenium$withinBlock(this.getZ(), random.nextFloat() * 0.7F - 0.35D);
++        final ItemEntity entity = new ItemEntity(this.level(), x, y, z, itemStack);
++        entity.setPickUpDelay(10);
++        return entity;
++    }
++
++    // CraftWorld#randomLocationWithinBlock (1.8)
++    private static double selenium$withinBlock(final double previous, final double offset) {
++        double value = previous + offset;
++        if (value < Math.floor(previous)) {
++            value = Math.floor(previous);
++        }
++        if (value >= Math.ceil(previous)) {
++            value = Math.ceil(previous - 0.01);
++        }
++        return value;
++    }
++    // Selenium end - Legacy Death Drop Spread
++
+     @Override
+     public void die(final DamageSource source) {
+         // this.gameEvent(GameEvent.ENTITY_DIE); // Paper - move below event cancellation check
+@@ -1173,7 +1208,15 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         Component defaultMessage = this.getCombatTracker().getDeathMessage();
+ 
+         this.keepLevel = keepInventory; // SPIGOT-2222: pre-set keepLevel
+-        org.bukkit.event.entity.PlayerDeathEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerDeathEvent(this, source, loot, io.papermc.paper.adventure.PaperAdventure.asAdventure(defaultMessage), showDeathMessage, keepInventory); // Paper - Adventure; Expand PlayerDeathEvent API
++        // Selenium start - Legacy Death Drop Spread
++        final org.bukkit.event.entity.PlayerDeathEvent event;
++        this.selenium$droppingDeathLoot = true;
++        try {
++        event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerDeathEvent(this, source, loot, io.papermc.paper.adventure.PaperAdventure.asAdventure(defaultMessage), showDeathMessage, keepInventory); // Paper - Adventure; Expand PlayerDeathEvent API
++        } finally {
++            this.selenium$droppingDeathLoot = false;
++        }
++        // Selenium end - Legacy Death Drop Spread
+         // Paper start - cancellable death event
+         if (event.isCancelled()) {
+             // make compatible with plugins that might have already set the health in an event listener

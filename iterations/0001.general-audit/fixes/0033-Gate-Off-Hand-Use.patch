@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:06:01 -0500
+Subject: [PATCH] Gate Off-Hand Use
+
+With allowsOffhand off, swapping and inventory clicks were gated but use-item and
+use-item-on packets for the off hand were still accepted, so a modern client on a
+legacy profile could raise an off-hand shield or use an item placed there by a
+command. Those packets are now dropped after acknowledging the block changes.
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 7a977b291c6a7ecd2fb4d258557b485d91a51d38..40d16f227c20fdf34425cb96ec204fb078b36b58 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -2186,6 +2186,7 @@ public class ServerGamePacketListenerImpl
+         if (!this.checkLimit(packet.timestamp())) return; // Spigot - check limit
+         if (this.hasClientLoaded()) {
+             this.ackBlockChangesUpTo(packet.sequence());
++            if (packet.hand() == InteractionHand.OFF_HAND && !this.getCraftPlayer().getCombatProfile().allowsOffhand()) return; // Selenium - modern clients can still send off-hand uses
+             ServerLevel level = this.player.level();
+             InteractionHand hand = packet.hand();
+             ItemStack itemStack = this.player.getItemInHand(hand);
+@@ -2283,6 +2284,7 @@ public class ServerGamePacketListenerImpl
+         if (!this.checkLimit(packet.timestamp())) return; // Spigot - check limit
+         if (this.hasClientLoaded()) {
+             this.ackBlockChangesUpTo(packet.sequence());
++            if (packet.hand() == InteractionHand.OFF_HAND && !this.getCraftPlayer().getCombatProfile().allowsOffhand()) return; // Selenium - modern clients can still send off-hand uses
+             ServerLevel level = this.player.level();
+             InteractionHand hand = packet.hand();
+             ItemStack itemStack = this.player.getItemInHand(hand);

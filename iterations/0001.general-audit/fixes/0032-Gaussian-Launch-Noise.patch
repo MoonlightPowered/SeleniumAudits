@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:05:32 -0500
+Subject: [PATCH] Gaussian Launch Noise
+
+1.8 spread arrows and thrown projectiles with nextGaussian() * 0.0075 * uncertainty
+per axis; modern uses a triangular distribution with a similar spread. Controlled by
+the shooter's combat profile value usesGaussianLaunchNoise. The fishing hook already
+used the gaussian noise.
+
+diff --git a/net/minecraft/world/entity/projectile/Projectile.java b/net/minecraft/world/entity/projectile/Projectile.java
+index 8a1ca643dbb2977d8e0b1e41199fd91b439592f6..822e26c876eb71434442728e9d0ebfe3b3f615a9 100644
+--- a/net/minecraft/world/entity/projectile/Projectile.java
++++ b/net/minecraft/world/entity/projectile/Projectile.java
+@@ -191,6 +191,15 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+     }
+ 
+     public Vec3 getMovementToShoot(final double xd, final double yd, final double zd, final float pow, final float uncertainty) {
++        // Selenium start - 1.8 spread arrows and throwables with gaussian noise
++        if (this.getOwner() instanceof LivingEntity selenium$owner && selenium$owner.getBukkitEntity().getCombatProfile().usesGaussianLaunchNoise()) {
++            final double selenium$spread = 0.007499999832361937 * uncertainty;
++            return new Vec3(xd, yd, zd)
++                .normalize()
++                .add(this.random.nextGaussian() * selenium$spread, this.random.nextGaussian() * selenium$spread, this.random.nextGaussian() * selenium$spread)
++                .scale(pow);
++        }
++        // Selenium end
+         return new Vec3(xd, yd, zd)
+             .normalize()
+             .add(

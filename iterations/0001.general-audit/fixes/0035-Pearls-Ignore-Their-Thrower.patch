@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:06:38 -0500
+Subject: [PATCH] Pearls Ignore Their Thrower
+
+1.8 pearls returned from the hit when the entity was their thrower and flew on; modern
+pearls can hit the thrower after 5 ticks, dealing the thrown hit and teleporting them
+on the spot. Controlled by the pearl profile value hitsThrower (legacy false).
+
+diff --git a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+index 961f22ed27a3fe92e1edc67933b182f1fb90dc4b..f56dfa851b576e6b9eba29207cb0fce09eb61ef2 100644
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+@@ -116,6 +116,16 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
+         return owner != null ? owner : serverLevel.getServer().getPlayerList().getPlayer(uuid);
+     }
+ 
++    // Selenium start - 1.8 pearls ignored their thrower and flew on
++    @Override
++    protected boolean canHitEntity(final Entity entity) {
++        if (entity == this.getOwner() && entity instanceof LivingEntity selenium$owner && !selenium$owner.getBukkitEntity().getCombatProfile().pearl().hitsThrower()) {
++            return false;
++        }
++        return super.canHitEntity(entity);
++    }
++    // Selenium end
++
+     @Override
+     protected void onHitEntity(final EntityHitResult hitResult) {
+         super.onHitEntity(hitResult);

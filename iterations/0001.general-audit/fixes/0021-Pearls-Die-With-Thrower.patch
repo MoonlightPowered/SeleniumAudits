@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 13:59:26 -0500
+Subject: [PATCH] Pearls Die With Thrower
+
+1.8 pearls died as soon as their thrower was no longer alive, including when the
+thrower left the server. Modern pearls are saved with the player, unloaded on quit and
+spawned again on join, teleporting the player when they land. When the pearl profile
+value diesWithThrower is on (legacy), pearls are not saved with the player and are
+discarded when the thrower quits.
+
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 2f916fc07faddb76c5014fe91cffa859fb5a8810..442956dcec1ba7b180dc0662e83721716b2eca00 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -621,6 +621,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+     }
+ 
+     private void saveEnderPearls(final ValueOutput playerOutput) {
++        if (this.getBukkitEntity().getCombatProfile().pearl().diesWithThrower()) return; // Selenium - 1.8 pearls were never saved with the thrower
+         if (!this.enderPearls.isEmpty()) {
+             ValueOutput.ValueOutputList pearlsOutput = playerOutput.childrenList("ender_pearls");
+ 
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index 62f57eb254321902692550d0a86c24292ef9e87d..b62e4d3490e071fe416a9f8e1f1266a2cdff61a9 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -489,7 +489,14 @@ public abstract class PlayerList {
+ 
+         player.unRide();
+ 
+-        for (ThrownEnderpearl enderpearl : player.getEnderPearls()) {
++        final boolean selenium$pearlsDie = player.getBukkitEntity().getCombatProfile().pearl().diesWithThrower(); // Selenium
++        for (ThrownEnderpearl enderpearl : java.util.List.copyOf(player.getEnderPearls())) { // Selenium - copy, discarding removes the pearl from the list
++            // Selenium start - 1.8 pearls died as soon as their thrower was gone
++            if (selenium$pearlsDie) {
++                enderpearl.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT);
++                continue;
++            }
++            // Selenium end
+             // Paper start - Allow using old ender pearl behavior
+             if (!enderpearl.level().paperConfig().misc.legacyEnderPearlBehavior) {
+                 enderpearl.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER, org.bukkit.event.entity.EntityRemoveEvent.Cause.PLAYER_QUIT); // CraftBukkit - add Bukkit remove cause

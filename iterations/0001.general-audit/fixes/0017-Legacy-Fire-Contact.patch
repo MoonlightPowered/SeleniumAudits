@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 13:56:32 -0500
+Subject: [PATCH] Legacy Fire Contact
+
+CraftBukkit 1.8 set a player on fire on the first tick inside a fire block (the
+combust branch ran while fireTicks <= 0, skipping the 20 tick fire immunity) and,
+because Entity#move ran twice per player tick, kept extending the burn by one tick
+per tick spent inside. Modern players first count down their fire immunity and stay
+at 160 ticks. Controlled by the combat profile value usesLegacyFireContact.
+
+diff --git a/net/minecraft/world/level/block/BaseFireBlock.java b/net/minecraft/world/level/block/BaseFireBlock.java
+index 3ea0fc338b2ca74af30f42694ffde0fe7eb08090..f29d6a2fd85f8341d3ac2f43462fe021cd59d168 100644
+--- a/net/minecraft/world/level/block/BaseFireBlock.java
++++ b/net/minecraft/world/level/block/BaseFireBlock.java
+@@ -141,6 +141,23 @@ public abstract class BaseFireBlock extends Block {
+     }
+ 
+     public static void fireIgnite(final Entity entity, BlockPos pos) { // Paper - track position inside effect was triggered on
++        // Selenium start - CraftBukkit 1.8 ran this from Entity#move, which a player called twice per tick: ++fireTicks,
++        // the combust event while not burning yet (no fire immunity countdown), otherwise extend to at least 8 seconds
++        if (entity instanceof ServerPlayer selenium$player && !entity.fireImmune() && selenium$player.getBukkitEntity().getCombatProfile().usesLegacyFireContact()) {
++            for (int i = 0; i < 2; i++) {
++                entity.setRemainingFireTicks(entity.getRemainingFireTicks() + 1);
++                if (entity.getRemainingFireTicks() <= 0) {
++                    org.bukkit.event.entity.EntityCombustEvent event = new org.bukkit.event.entity.EntityCombustByBlockEvent(org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), pos), entity.getBukkitEntity(), 8.0F);
++                    if (event.callEvent()) {
++                        entity.igniteForSeconds(event.getDuration(), false);
++                    }
++                } else {
++                    entity.igniteForSeconds(8.0F, false);
++                }
++            }
++            return;
++        }
++        // Selenium end
+         if (!entity.fireImmune()) {
+             if (entity.getRemainingFireTicks() < 0) {
+                 entity.setRemainingFireTicks(entity.getRemainingFireTicks() + 1);

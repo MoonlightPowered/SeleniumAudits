@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:04:13 -0500
+Subject: [PATCH] Mob Extra Knockback Through The Formula
+
+Mobs with a Knockback weapon or an attack knockback attribute sent the extra knockback
+through the base knockback (halve, add, cap). 1.8 added it on top (Entity#g with 0.5
+horizontal and 0.1 vertical per level). The mob path now uses the attacker's formula
+like the player path does.
+
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 26f535c715c841a79b9ed7ddc69c7b9215300e02..e9408e85ef5db2675c9a92e11b2f2bfe6cc3b144 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -3453,10 +3453,10 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+         final Entity target, final float knockbackHorizontal, final float knockbackVertical, final Vec3 oldMovement, final DamageSource damageSource, final float damage, final boolean comesFromEffect
+     ) {
+         if ((knockbackHorizontal > 0.0F || knockbackVertical > 0.0F) && target instanceof LivingEntity livingTarget) {
+-            livingTarget.selenium$knockback(
+-                knockbackHorizontal, knockbackVertical, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD), damageSource, damage, comesFromEffect, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK  // Paper - knockback events
++            // Selenium start - extra knockback goes through the attacker's formula, like for players (1.8 added it on top with Entity#g)
++            com.moonlightpowered.selenium.combat.knockback.KnockbackHelper.applyExtra(livingTarget, this, knockbackHorizontal, knockbackVertical, oldMovement, damageSource, damage, comesFromEffect);
++            livingTarget.needsSync = true;
+         // Selenium end
+-            );
+             this.setDeltaMovement(this.getDeltaMovement().multiply(0.6, 1.0, 0.6));
+         }
+     }

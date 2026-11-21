@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Sun, 15 Nov 2026 22:46:05 -0500
+Subject: [PATCH] Snap Back After Per-Packet Simulation
+
+Audit finding M1 (docs/audit-report-combat-core.md).
+
+PaperSpigot 1.8.8 (PlayerConnection#a(PacketPlayInFlying), PlayerConnection.java:378-404) stores the position
+before running EntityPlayer#l(), and restores it right after with setLocation(o, p, q, yaw, pitch). The living
+tick only leaves its motion, onGround and collision flags behind; the client's movement is then replayed from
+the restored position with move(d11, d12, d13).
+
+The Per-Packet Player Simulation patch runs LivingEntity#travel from ServerGamePacketListenerImpl#handleMovePlayer
+but never restores the position. handlePlayerPositionChange therefore read startX/Y/Z and the defaults of
+rotation-only packets from the simulated position:
+  - fall distance came from (client y - simulated y), which is close to 0 every packet,
+  - the client delta was replayed on top of the server velocity, so any velocity that is not reset after the
+    hit (arrows, mobs, fishing hooks, explosions, plugin velocity) ended in "moved wrongly" set-backs,
+  - rotation-only packets accepted the simulated position as the client position,
+  - set-backs (clipped into block, cancelled move) teleported to the simulated position.
+
+The position is now restored after the simulation. If the simulation teleported the player (block
+interaction, plugin), the packet is dropped like any other packet that arrives while a teleport is pending.
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index e92d722e13da996357a9226d0498195471a7bbfe..4d44757b1773b59d8229c97f23f381e994d9931c 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -1495,7 +1495,18 @@ public class ServerGamePacketListenerImpl
+                     if (this.updateAwaitingTeleport()) {
+                         this.player.absSnapRotationTo(Mth.wrapDegrees(requestedYRot), Mth.wrapDegrees(requestedXRot));
+                     } else {
+-                        this.player.selenium$simulateMovement(); // Selenium - Per-packet player simulation
++                        // Selenium start - Per-packet player simulation
++                        final double selenium$x = this.player.getX();
++                        final double selenium$y = this.player.getY();
++                        final double selenium$z = this.player.getZ();
++                        this.player.selenium$simulateMovement();
++                        if (this.awaitingPositionFromClient != null) {
++                            return; // The simulation teleported the player, wait for the client to accept it
++                        }
++                        // Snap back like PlayerConnection#a(PacketPlayInFlying) did after EntityPlayer#l(), keeping the
++                        // simulated motion and ground state; the client position is then replayed from the last accepted position
++                        this.player.setPos(selenium$x, selenium$y, selenium$z);
++                        // Selenium end - Per-packet player simulation
+                         this.handlePlayerPositionChange(
+                             packet.getX(this.player.getX()),
+                             packet.getY(this.player.getY()),

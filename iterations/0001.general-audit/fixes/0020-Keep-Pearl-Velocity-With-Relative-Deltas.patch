@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 13:58:40 -0500
+Subject: [PATCH] Keep Pearl Velocity With Relative Deltas
+
+keepsVelocityAfterTeleport copied the server motion as an absolute delta, which still
+sends it to the client as a velocity packet. 1.8 kept the motion and sent nothing, so
+keeping now uses relative delta flags with a zero delta. The legacy pearl profile
+keeps the velocity, the modern one does not (vanilla).
+
+diff --git a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+index 3c83b15f6e9fce5f5dd9cb2394987e545b79b0d4..961f22ed27a3fe92e1edc67933b182f1fb90dc4b 100644
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+@@ -173,9 +173,12 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
+                         final double preTeleportX = player.getX(), preTeleportY = player.getY(), preTeleportZ = player.getZ();
+                         final float preTeleportYRot = player.getYRot(), preTeleportXRot = player.getXRot();
+                         // Selenium start
+-                        final Vec3 selenium$velocity = selenium$pearlProfile.keepsVelocityAfterTeleport() ? player.getDeltaMovement() : Vec3.ZERO;
++                        // Keeping the velocity uses relative deltas, so the server keeps its motion and no velocity reaches the client, like 1.8
++                        final java.util.Set<Relative> selenium$relatives = selenium$pearlProfile.keepsVelocityAfterTeleport()
++                            ? Relative.union(Relative.ROTATION, java.util.EnumSet.of(Relative.DELTA_X, Relative.DELTA_Y, Relative.DELTA_Z))
++                            : Relative.ROTATION;
+                         ServerPlayer newOwner = player.selenium$teleport(new TeleportTransition(
+-                            level, teleportPos, selenium$velocity, 0.0F, 0.0F, Relative.ROTATION, TeleportTransition.DO_NOTHING).withCause(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL), this.oldPosition(), selenium$chaining, selenium$clipping);
++                            level, teleportPos, Vec3.ZERO, 0.0F, 0.0F, selenium$relatives, TeleportTransition.DO_NOTHING).withCause(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL), this.oldPosition(), selenium$chaining, selenium$clipping);
+                         // Selenium end
+                         if (newOwner == null) {
+                             this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.HIT);

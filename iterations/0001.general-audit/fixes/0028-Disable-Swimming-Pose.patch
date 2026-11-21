@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:03:29 -0500
+Subject: [PATCH] Disable Swimming Pose
+
+1.8 had no swimming pose. A 1.8 client that sprints under water gets the SWIMMING pose
+server-side: a 0.6 block hitbox, eyes at 0.4 (projectiles start 1.2 blocks lower) and
+drowning at the surface. When the combat profile value allowsSwimming is off (legacy),
+players never start swimming.
+
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index fa5e38ef25c30cb48586039845db3c3a588da832..ded6615f8b37138f59f382fbf301cbee6c680cf1 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1598,7 +1598,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+ 
+     @Override
+     public void updateSwimming() {
+-        if (this.abilities.flying) {
++        if (this.abilities.flying || !this.getBukkitEntity().getCombatProfile().allowsSwimming()) { // Selenium - 1.8 had no swimming pose
+             this.setSwimming(false);
+         } else {
+             super.updateSwimming();

@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Tue, 17 Nov 2026 14:00:23 -0500
+Subject: [PATCH] Legacy Splash Potions
+
+1.8 splashed around the potion's position before its last move, measured the
+distance to each entity's feet, gave the entity hit directly the full intensity and
+brewed splash potions with round(0.75 * duration + 0.5) ticks. Modern potions use the
+box-to-box distance from the hit point and the full drinkable duration. Controlled by
+the thrower's combat profile value usesLegacySplashPotions.
+
+diff --git a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
+index f8e0c1871990d34c5dead6b76010ba5533d09b50..1f7d5a6dbd0fc2381752c4d7309cb74545f0bafc 100644
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
+@@ -43,6 +43,16 @@ public class ThrownSplashPotion extends AbstractThrownPotion {
+         float durationScale = potionItem.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F);
+         Iterable<MobEffectInstance> mobEffects = contents.getAllEffects();
+         AABB potionAabb = hitResult == null ? this.getBoundingBox() : this.getBoundingBox().move(hitResult.getLocation().subtract(this.position())); // Paper - More projectile API
++        // Selenium start - 1.8 splashed around the position the potion had before its last move, measured to the feet of
++        // each entity, gave the entity hit directly the full effect and brewed splash potions with 3/4 of the duration
++        final boolean selenium$legacy = (this.getOwner() instanceof LivingEntity selenium$owner
++            ? selenium$owner.getBukkitEntity().getCombatProfile()
++            : com.moonlightpowered.selenium.combat.CombatProfileLifecycle.fallbackProfile()).usesLegacySplashPotions();
++        final Entity selenium$directHit = hitResult instanceof net.minecraft.world.phys.EntityHitResult selenium$entityHit ? selenium$entityHit.getEntity() : null;
++        if (selenium$legacy) {
++            potionAabb = this.getBoundingBox().move(this.oldPosition().subtract(this.position()));
++        }
++        // Selenium end
+         AABB effectAabb = potionAabb.inflate(4.0, 2.0, 4.0);
+         List<LivingEntity> entities = this.level().getEntitiesOfClass(LivingEntity.class, effectAabb);
+         java.util.Map<org.bukkit.entity.LivingEntity, Double> affected = new java.util.HashMap<>(); // CraftBukkit
+@@ -52,9 +62,10 @@ public class ThrownSplashPotion extends AbstractThrownPotion {
+ 
+             for (LivingEntity entity : entities) {
+                 if (entity.isAffectedByPotions()) {
+-                    double dist = potionAabb.distanceToSqr(entity.getBoundingBox().inflate(margin));
++                    double dist = selenium$legacy ? this.oldPosition().distanceToSqr(entity.position()) : potionAabb.distanceToSqr(entity.getBoundingBox().inflate(margin)); // Selenium
+                     if (dist < 16.0) {
+                         double scale = 1.0 - Math.sqrt(dist) / 4.0; // Paper - diff on change, used when calling the splash event for water splash potions
++                        if (selenium$legacy && entity == selenium$directHit) scale = 1.0; // Selenium
+                         // CraftBukkit start
+                         affected.put(entity.getBukkitEntity(), scale);
+                     }
+@@ -78,7 +89,9 @@ public class ThrownSplashPotion extends AbstractThrownPotion {
+                             if (effect.value().isInstantaneous()) {
+                                 effect.value().applyInstantaneousEffect(level, this, this.getOwner(), entity, effectInstance.getAmplifier(), scale);
+                             } else {
+-                                int duration = effectInstance.mapDuration(d -> (int)(scale * d * durationScale + 0.5));
++                                int duration = selenium$legacy // Selenium
++                                    ? effectInstance.mapDuration(d -> (int)(scale * (int)Math.round(d * durationScale * 0.75 + 0.5) + 0.5)) // Selenium
++                                    : effectInstance.mapDuration(d -> (int)(scale * d * durationScale + 0.5));
+                                 MobEffectInstance newEffect = new MobEffectInstance(
+                                     effect, duration, effectInstance.getAmplifier(), effectInstance.isAmbient(), effectInstance.isVisible()
+                                 );
