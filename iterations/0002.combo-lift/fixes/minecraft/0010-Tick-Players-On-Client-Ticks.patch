@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Wed, 25 Nov 2026 14:37:40 -0500
+Subject: [PATCH] Tick Players On Client Ticks
+
+The player tick used to fall back to the server clock: any player that had not ticked on a movement packet
+  since the previous server tick was ticked before worlds are ticked. Modern clients need this because they do
+  not send a movement packet every tick, but 1.8 clients do, and in 1.8 the player tick (EntityPlayer#l) only
+  ever runs inside the flying packet handler: no packet, no tick; two packets, two ticks.
+When a 1.8 client's movement packet arrives late (0 packets in one server tick, 2 in the next), the fallback
+  ticked the player and then both packets ticked it again, 3 player ticks for 2 client ticks. Every extra tick
+  is an extra gravity step on the victim's server-side motion, and knockback uses half of that motion, so
+  airborne hits lift the victim less ("the victim feels heavier" during combos).
+
+The player tick is now driven by the client's tick:
+1. On the first movement packet of a client tick, as before.
+2. When a client tick ends (ServerboundClientTickEndPacket, emulated by ViaBackwards for old clients) without
+     a movement packet having ticked the player during that client tick.
+The per server tick fallback is now a watchdog: it only ticks a player after 20 consecutive server ticks
+  without any client tick, and then every server tick until the client ticks again.
+
+Additional references:
+1. /docs/logs/03.combo-lift.results.md
+2. /docs/patches/0002-Player-Tick-Loggers.patch
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 1977167157d23af247f5b8833f82b1f042e4d73f..08224a6e9d0e00a2a9a4752d2b46fefa16c4e9eb 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -393,15 +393,25 @@ public class ServerGamePacketListenerImpl
+     }
+ 
+     // Selenium start - Legacy player tick order
+-    private boolean selenium$tickedOnMovement = false;
++    private boolean selenium$tickedByClient = false; // Selenium - Tick Players On Client Ticks
+     private boolean selenium$tickedThisClientTick = false;
+     private boolean selenium$disconnectedOnPlayerMovement = false;
++    // Selenium start - Tick Players On Client Ticks
++    // 1.8 only ticks the player on flying packets, so the player tick follows the client's tick. Ticking it on the server clock
++    // whenever a packet is merely late adds gravity steps to the victim's server-side motion and weakens airborne knockback,
++    // so this is only a watchdog for clients that stopped ticking altogether
++    private static final int SELENIUM$MAX_SERVER_TICKS_WITHOUT_CLIENT_TICK = 20;
++    private int selenium$serverTicksWithoutClientTick = 0;
++    // Selenium end - Tick Players On Client Ticks
+     public void selenium$tickPlayerIfNoMovement() {
+-        if (this.selenium$tickedOnMovement) {
+-            this.selenium$tickedOnMovement = false;
++        // Selenium start - Tick Players On Client Ticks
++        if (this.selenium$tickedByClient) {
++            this.selenium$tickedByClient = false;
++            this.selenium$serverTicksWithoutClientTick = 0;
+             return;
+         }
+-        if (!this.server.isPaused()) {
++        if (!this.server.isPaused() && ++this.selenium$serverTicksWithoutClientTick >= SELENIUM$MAX_SERVER_TICKS_WITHOUT_CLIENT_TICK) {
++        // Selenium end - Tick Players On Client Ticks
+             this.selenium$tickPlayer();
+         }
+     }
+@@ -410,7 +420,7 @@ public class ServerGamePacketListenerImpl
+             return false;
+         }
+         this.selenium$tickedThisClientTick = true;
+-        this.selenium$tickedOnMovement = true;
++        this.selenium$tickedByClient = true; // Selenium - Tick Players On Client Ticks
+         if (this.selenium$tickPlayer()) {
+             return true;
+         }
+@@ -3854,6 +3864,12 @@ public class ServerGamePacketListenerImpl
+ 
+         this.receivedMovementThisTick = false;
+         this.receivedPositionThisTick = false;
++        // Selenium start - Tick Players On Client Ticks
++        if (!this.selenium$tickedThisClientTick && !this.server.isPaused()) {
++            this.selenium$tickedByClient = true;
++            this.selenium$tickPlayer();
++        }
++        // Selenium end - Tick Players On Client Ticks
+         this.selenium$tickedThisClientTick = false; // Selenium - Via handles this
+     }
+ 

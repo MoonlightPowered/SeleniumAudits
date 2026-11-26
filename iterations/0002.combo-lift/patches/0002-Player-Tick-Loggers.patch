@@ -1,0 +1,163 @@
+From 0083a1e33c4af90811030686c32dea18c451d603 Mon Sep 17 00:00:00 2001
+From: Biquaternions <biquaternions@serlith.net>
+Date: Wed, 25 Nov 2026 18:00:30 -0500
+Subject: [PATCH] Player Tick Loggers
+
+---
+ .../ServerCommonPacketListenerImpl.java       |  1 +
+ .../network/ServerGamePacketListenerImpl.java | 50 +++++++++++++++++--
+ net/minecraft/world/entity/LivingEntity.java  |  1 +
+ net/minecraft/world/entity/player/Player.java |  8 +++
+ 4 files changed, 56 insertions(+), 4 deletions(-)
+
+diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+index 5dbb2849..3ddbfe2d 100644
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -407,6 +407,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+     }
+ 
+     private void disconnect0(final DisconnectionDetails details) {
++        if (this instanceof final ServerGamePacketListenerImpl selenium$listener) ServerGamePacketListenerImpl.selenium$tickLog("disconnect0", selenium$listener.player, ",\"connected\":" + this.connection.isConnected() + ",\"alreadyFlagged\":" + this.connection.handleConnectionDisconnectOnNextTick); // Selenium - Player Tick Loggers
+         this.connection.send(new ClientboundDisconnectPacket(details.reason()), PacketSendListener.thenRun(() -> this.connection.disconnect(details)));
+         this.connection.setReadOnly();
+         this.connection.handleConnectionDisconnectOnNextTick = true; // Paper - Force kill connection ticking. Let this close the connection
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 47699267..4882f298 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -371,7 +371,7 @@ public class ServerGamePacketListenerImpl
+             this.ackBlockChangesUpTo = -1;
+         }
+ 
+-        if (this.server.isPaused() || !(++this.selenium$serverTicksSinceClientTick > SELENIUM$MAX_SERVER_TICKS_WITHOUT_CLIENT_TICK && this.tickPlayer())) { // Selenium - Legacy player tick order
++        if (this.server.isPaused() || !this.selenium$watchdogTick()) { // Selenium - Legacy player tick order // Selenium - Player Tick Loggers
+             this.keepConnectionAlive();
+             this.chatSpamThrottler.tick();
+             this.commandSpamThrottler.tick();
+@@ -400,15 +400,56 @@ public class ServerGamePacketListenerImpl
+      *
+      * @return whether the movement packet must not be handled
+      */
+-    private boolean selenium$tickPlayerOnClientTick() {
++    private boolean selenium$tickPlayerOnClientTick(final String selenium$type) { // Selenium - Player Tick Loggers
+         this.selenium$serverTicksSinceClientTick = 0;
+         if (this.selenium$tickedThisClientTick || this.server.isPaused()) {
+             return false;
+         }
+         this.selenium$tickedThisClientTick = true;
++        // Selenium start - Player Tick Loggers
++        if (selenium$type.equals("movement")) this.selenium$movementTicks++; else this.selenium$tickEndTicks++;
++        this.selenium$tickType = selenium$type;
++        selenium$tickLog(selenium$type, this.player, "");
++        // Selenium end - Player Tick Loggers
+         return this.tickPlayer() || this.awaitingPositionFromClient != null || this.player.isImmobile() || this.player.isRemoved();
+     }
+     // Selenium end - Legacy player tick order
++    // Selenium start - Player Tick Loggers
++    public long selenium$movementTicks = 0L;
++    public long selenium$fallbackTicks = 0L; // watchdog ticks since Tick Players On Client Ticks
++    public long selenium$tickEndTicks = 0L;
++    private String selenium$tickType = "none";
++    private boolean selenium$watchdogTick() {
++        if (++this.selenium$serverTicksSinceClientTick > SELENIUM$MAX_SERVER_TICKS_WITHOUT_CLIENT_TICK) {
++            this.selenium$fallbackTicks++;
++            this.selenium$tickType = "watchdog";
++            selenium$tickLog("watchdog", this.player, "");
++            return this.tickPlayer();
++        }
++        return false;
++    }
++    private static java.io.Writer selenium$tickLogWriter;
++    public static synchronized void selenium$tickLog(final String event, final ServerPlayer player, final String extra) {
++        try {
++            if (selenium$tickLogWriter == null) {
++                selenium$tickLogWriter = java.nio.file.Files.newBufferedWriter(java.nio.file.Path.of("ticklog.jsonl"), java.nio.charset.StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
++            }
++            final ServerGamePacketListenerImpl listener = player.connection;
++            selenium$tickLogWriter.write("{\"ev\":\"" + event + "\",\"p\":\"" + player.getPlainTextName() + "\",\"t\":" + MinecraftServer.currentTick + ",\"ms\":" + System.currentTimeMillis()
++                + ",\"mv\":" + (listener == null ? -1 : listener.selenium$movementTicks) + ",\"fb\":" + (listener == null ? -1 : listener.selenium$fallbackTicks) + ",\"te\":" + (listener == null ? -1 : listener.selenium$tickEndTicks) + extra + "}\n");
++            selenium$tickLogWriter.flush();
++        } catch (final java.io.IOException exception) {
++            LOGGER.warn("Failed to write ticklog", exception);
++        }
++    }
++    public static void selenium$logKnockback(final String event, final Entity victim, final @Nullable Entity attacker, final Vec3 before, final Vec3 after) {
++        if (victim instanceof final ServerPlayer player) {
++            selenium$tickLog(event, player, ",\"a\":\"" + (attacker == null ? "null" : attacker.getPlainTextName()) + "\",\"before\":[" + before.x + "," + before.y + "," + before.z + "],\"after\":[" + after.x + "," + after.y + "," + after.z
++                + "],\"inv\":" + player.getInvulnerableTime() + ",\"og\":" + player.onGround());
++        }
++    }
++    // Selenium end - Player Tick Loggers
++
+     private boolean tickPlayer() {
+         this.resetPosition();
+         this.player.xo = this.player.getX();
+@@ -421,6 +462,7 @@ public class ServerGamePacketListenerImpl
+         if (this.clientIsFloating && !this.player.isSleeping() && !this.player.isPassenger() && !this.player.isDeadOrDying()) {
+             if (++this.aboveGroundTickCount > this.getMaximumFlyingTicks(this.player)) {
+                 // LOGGER.warn("{} was kicked for floating too long!", this.player.getPlainTextName()); // Paper - Logging moved to net.minecraft.server.network.ServerCommonPacketListenerImpl.disconnect()
++                selenium$tickLog("floatkick", this.player, ",\"tickType\":\"" + this.selenium$tickType + "\""); // Selenium - Player Tick Loggers
+                 this.disconnect(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.flyingPlayer, org.bukkit.event.player.PlayerKickEvent.Cause.FLYING_PLAYER); // Paper - use configurable kick message & kick event cause
+                 return true;
+             }
+@@ -1516,7 +1558,7 @@ public class ServerGamePacketListenerImpl
+                     if (this.updateAwaitingTeleport()) {
+                         this.player.absSnapRotationTo(Mth.wrapDegrees(requestedYRot), Mth.wrapDegrees(requestedXRot));
+                     } else {
+-                        if (this.selenium$tickPlayerOnClientTick()) return; // Selenium
++                        if (this.selenium$tickPlayerOnClientTick("movement")) return; // Selenium
+                         this.handlePlayerPositionChange(
+                             packet.getX(this.player.getX()),
+                             packet.getY(this.player.getY()),
+@@ -3842,7 +3884,7 @@ public class ServerGamePacketListenerImpl
+         this.receivedMovementThisTick = false;
+         this.receivedPositionThisTick = false;
+         // Selenium start - Legacy player tick order
+-        this.selenium$tickPlayerOnClientTick();
++        this.selenium$tickPlayerOnClientTick("tickend"); // Selenium - Player Tick Loggers
+         this.selenium$tickedThisClientTick = false;
+         // Selenium end - Legacy player tick order
+     }
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index 6601a04e..eacece4e 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -2136,6 +2136,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+ 
+             this.needsSync = true;
+             this.setDeltaMovement(selenium$originalVelocity.add(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ())); // Selenium
++            net.minecraft.server.network.ServerGamePacketListenerImpl.selenium$logKnockback("kb", this, attacker, selenium$originalVelocity, this.getDeltaMovement()); // Selenium - Player Tick Loggers
+             // Paper end - knockback events
+         }
+     }
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index c6e995cc..e04b81b7 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1018,6 +1018,12 @@ public abstract class Player extends Avatar implements ContainerUser {
+     }
+ 
+     public void attack(final Entity entity) {
++        // Selenium start - Player Tick Loggers
++        if (this instanceof final net.minecraft.server.level.ServerPlayer selenium$attacker) {
++            net.minecraft.server.network.ServerGamePacketListenerImpl.selenium$tickLog("attack", selenium$attacker, ",\"victim\":\"" + entity.getPlainTextName() + "\",\"aSprint\":" + this.isSprinting() + ",\"aUsing\":" + this.isUsingItem()
++                + (entity instanceof final LivingEntity selenium$victim ? ",\"vUsing\":" + selenium$victim.isUsingItem() + ",\"vBlocking\":" + selenium$victim.isBlocking() + ",\"vHealth\":" + selenium$victim.getHealth() + ",\"vInv\":" + selenium$victim.getInvulnerableTime() : ""));
++        }
++        // Selenium end - Player Tick Loggers
+         // Paper start - PlayerAttackEntityEvent
+         boolean willAttack = !this.cannotAttack(entity); // Vanilla logic
+         io.papermc.paper.event.player.PrePlayerAttackEntityEvent playerAttackEntityEvent = new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(
+@@ -1240,7 +1246,9 @@ public abstract class Player extends Avatar implements ContainerUser {
+         // Selenium end
+             // Selenium start - Handle Knockback extra
+             final com.moonlightpowered.selenium.combat.CombatProfile selenium$profile = this.getBukkitEntity().getCombatProfile();
++            final Vec3 selenium$beforeExtra = entity.getDeltaMovement(); // Selenium - Player Tick Loggers
+             com.moonlightpowered.selenium.combat.knockback.KnockbackHelper.applyExtra(entity, this, knockbackHorizontalAmount, knockbackVerticalAmount, oldMovement, damageSource, damage, comesFromEffect);
++            net.minecraft.server.network.ServerGamePacketListenerImpl.selenium$logKnockback("kbx", entity, this, selenium$beforeExtra, entity.getDeltaMovement()); // Selenium - Player Tick Loggers
+             this.setDeltaMovement(this.getDeltaMovement().multiply(selenium$profile.knockback().attackerSlowdown(), 1.0, selenium$profile.knockback().attackerSlowdown()));
+             entity.needsSync = true;
+             if (selenium$profile.knockback().resetsSprint()) {
+-- 
+2.56.1
+
